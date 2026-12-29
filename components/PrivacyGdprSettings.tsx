@@ -5,6 +5,8 @@ import { exportUserData, deleteUserAccount } from "@/lib/actions";
 import { signOut } from "next-auth/react";
 import Link from "next/link";
 import { toast } from "./ToastProvider";
+import Icono from "@/components/Icono";
+import Ventana from "@/components/Ventana";
 
 export default function PrivacyGdprSettings() {
   const [downloading, setDownloading] = useState(false);
@@ -43,115 +45,31 @@ export default function PrivacyGdprSettings() {
   }
 
   return (
-    <div style={{ marginTop: "36px", paddingTop: "28px", borderTop: "1px solid var(--surface-border)" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "8px" }}>
-        <span style={{ fontSize: "18px" }}>🔒</span>
-        <h3 style={{ fontSize: "18px", margin: 0, color: "#fff" }}>Privacidad y Cumplimiento RGPD</h3>
-      </div>
-      <p className="text-secondary" style={{ fontSize: "13px", margin: "0 0 20px 0", lineHeight: "1.5" }}>
-        Conforme al Reglamento General de Protección de Datos (RGPD) de la UE, puedes ejercer tus derechos de portabilidad de datos y supresión permanente en cualquier momento.
-      </p>
-
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px", marginBottom: "24px" }}>
-        {/* Export Data Card */}
-        <div style={{
-          background: "rgba(255, 255, 255, 0.03)",
-          border: "1px solid var(--surface-border)",
-          borderRadius: "10px",
-          padding: "16px"
-        }}>
-          <strong style={{ fontSize: "14px", display: "block", marginBottom: "4px", color: "#fff" }}>
-            Portabilidad de Datos (Art. 20)
-          </strong>
-          <p className="text-secondary" style={{ fontSize: "12px", margin: "0 0 12px 0", lineHeight: "1.4" }}>
-            Descarga una copia completa en formato estructurado (JSON) de tus obras, hitos, gastos y partes diarios.
-          </p>
-          <button
-            onClick={handleExportData}
-            disabled={downloading}
-            className="btn-secondary"
-            style={{ width: "100%", padding: "8px 12px", fontSize: "12px" }}
-          >
-            {downloading ? "Generando JSON..." : "📦 Descargar mis datos (JSON)"}
-          </button>
+    <div>
+      <h2 className="panel-tit">Tus datos y tu cuenta</h2>
+      <div style={{ display: "grid", gap: "18px" }}>
+        <div>
+          <p style={{ margin: "0 0 10px", lineHeight: 1.5 }}>Descarga una copia de tus obras, hitos, gastos y partes.</p>
+          <button type="button" onClick={handleExportData} disabled={downloading} className="btn-secondary"><Icono n="descargar" />{downloading ? "Preparando…" : "Descargar mis datos"}</button>
         </div>
-
-        {/* Delete Account Card */}
-        <div style={{
-          background: "rgba(239, 68, 68, 0.05)",
-          border: "1px solid rgba(239, 68, 68, 0.25)",
-          borderRadius: "10px",
-          padding: "16px"
-        }}>
-          <strong style={{ fontSize: "14px", display: "block", marginBottom: "4px", color: "#f87171" }}>
-            Derecho al Olvido (Art. 17)
-          </strong>
-          <p className="text-secondary" style={{ fontSize: "12px", margin: "0 0 12px 0", lineHeight: "1.4" }}>
-            Elimina tu cuenta y borra irreversiblemente todas tus obras registradas y registros asociados.
-          </p>
-          <button
-            onClick={() => setShowDeleteModal(true)}
-            className="btn-secondary"
-            style={{ width: "100%", padding: "8px 12px", fontSize: "12px", color: "#f87171", borderColor: "rgba(239, 68, 68, 0.4)" }}
-          >
-            ⚠️ Eliminar mi cuenta
-          </button>
+        <div style={{ borderTop: "1px solid var(--surface-border)", paddingTop: "18px" }}>
+          <p style={{ margin: "0 0 10px", lineHeight: 1.5 }}>Si borras la cuenta, se borran también todas tus obras. No se puede deshacer.</p>
+          <button type="button" onClick={() => setShowDeleteModal(true)} className="btn-secondary" style={{ color: "var(--mal)", borderColor: "var(--mal)" }}><Icono n="borrar" />Eliminar mi cuenta</button>
         </div>
-      </div>
-
-      <div style={{ fontSize: "12px", color: "var(--text-secondary)", display: "flex", gap: "16px", flexWrap: "wrap" }}>
-        <span>Documentación Legal:</span>
-        <Link href="/aviso-legal" target="_blank" style={{ color: "var(--accent-primary)" }}>Aviso Legal</Link>
-        <Link href="/privacidad" target="_blank" style={{ color: "var(--accent-primary)" }}>Política de Privacidad</Link>
-        <Link href="/cookies" target="_blank" style={{ color: "var(--accent-primary)" }}>Política de Cookies</Link>
-        <Link href="/terminos" target="_blank" style={{ color: "var(--accent-primary)" }}>Términos de Servicio</Link>
+        <p style={{ margin: 0, display: "flex", gap: "8px 18px", flexWrap: "wrap" }}>
+          <Link className="enlace" href="/aviso-legal">Aviso legal</Link><Link className="enlace" href="/privacidad">Privacidad</Link><Link className="enlace" href="/cookies">Cookies</Link><Link className="enlace" href="/terminos">Términos</Link>
+        </p>
       </div>
 
       {/* Confirmation Modal */}
       {showDeleteModal && (
-        <div style={{
-          position: "fixed",
-          inset: 0,
-          background: "rgba(0,0,0,0.8)",
-          backdropFilter: "blur(8px)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          zIndex: 300,
-          padding: "20px"
-        }}>
-          <div className="glass-panel slide-up" style={{
-            maxWidth: "440px",
-            width: "100%",
-            padding: "28px",
-            textAlign: "center"
-          }}>
-            <div style={{ fontSize: "36px", marginBottom: "12px" }}>⚠️</div>
-            <h3 style={{ fontSize: "19px", margin: "0 0 8px 0", color: "#fff" }}>
-              ¿Confirmas la eliminación permanente?
-            </h3>
-            <p className="text-secondary" style={{ fontSize: "13px", lineHeight: "1.5", margin: "0 0 24px 0" }}>
-              Esta acción es irreversible conforme al derecho al olvido del RGPD. Se destruirán todos tus proyectos, hitos, gastos imputados y partes diarios asociados.
-            </p>
-            <div style={{ display: "flex", gap: "12px" }}>
-              <button
-                onClick={() => setShowDeleteModal(false)}
-                className="btn-secondary"
-                style={{ flex: 1, padding: "10px" }}
-              >
-                Cancelar
-              </button>
-              <button
-                onClick={handleDeleteAccount}
-                disabled={deleting}
-                className="btn-primary"
-                style={{ flex: 1, padding: "10px", background: "#ef4444", borderColor: "#ef4444" }}
-              >
-                {deleting ? "Borrando..." : "Sí, borrar todo"}
-              </button>
-            </div>
+        <Ventana titulo="¿Eliminar tu cuenta para siempre?" cerrar={() => setShowDeleteModal(false)}>
+          <p style={{ margin: "0 0 22px", lineHeight: 1.5 }}>Se borrarán todas tus obras, hitos, gastos y partes. No se puede deshacer.</p>
+          <div style={{ display: "flex", gap: "10px" }}>
+            <button type="button" onClick={() => setShowDeleteModal(false)} className="btn-secondary" style={{ flex: 1 }}>Cancelar</button>
+            <button type="button" onClick={handleDeleteAccount} disabled={deleting} className="btn-primary" style={{ flex: 1, background: "var(--mal-fondo)", borderColor: "var(--mal-fondo)" }}>{deleting ? "Borrando…" : "Borrar todo"}</button>
           </div>
-        </div>
+        </Ventana>
       )}
     </div>
   );

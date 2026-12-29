@@ -3,6 +3,9 @@
 import { useState } from "react";
 import { addExpense } from "@/lib/actions";
 import { toast } from "./ToastProvider";
+import Icono from "@/components/Icono";
+import Ventana from "@/components/Ventana";
+import { euros, fecha } from "@/lib/formato";
 
 interface FinancesClientProps {
   projects: any[];
@@ -55,7 +58,7 @@ export default function FinancesClient({ projects, expenses, totalBudget, totalS
       await addExpense(formData);
       setIsOpen(false);
       (e.target as HTMLFormElement).reset();
-      toast("Gasto registrado y balance actualizado", "success");
+      toast("Gasto guardado", "success");
     } catch {
       toast("Error al registrar el gasto", "error");
     } finally {
@@ -65,11 +68,11 @@ export default function FinancesClient({ projects, expenses, totalBudget, totalS
 
   // Calculate breakdown by category
   const categories = [
-    { key: "MATERIALES", label: "Materiales", icon: "🧱", color: "#3b82f6" },
-    { key: "MANO_DE_OBRA", label: "Mano de Obra", icon: "👷", color: "#10b981" },
-    { key: "MAQUINARIA", label: "Maquinaria", icon: "🚜", color: "#f59e0b" },
-    { key: "SUBCONTRATAS", label: "Subcontratas", icon: "🤝", color: "#a855f7" },
-    { key: "OTROS", label: "Otros", icon: "📦", color: "#ec4899" },
+    { key: "MATERIALES", label: "Materiales" },
+    { key: "MANO_DE_OBRA", label: "Mano de obra" },
+    { key: "MAQUINARIA", label: "Maquinaria" },
+    { key: "SUBCONTRATAS", label: "Subcontratas" },
+    { key: "OTROS", label: "Otros" },
   ];
 
   const categoryTotals = categories.map((cat) => {
@@ -85,224 +88,71 @@ export default function FinancesClient({ projects, expenses, totalBudget, totalS
     return matchCategory && matchProject;
   });
 
+  const totalFiltrado = filteredExpenses.reduce((s, e) => s + e.amount, 0);
+  const maximo = Math.max(1, ...categoryTotals.map((c) => c.total));
+  const nombreCategoria = Object.fromEntries(categories.map((c) => [c.key, c.label]));
+  const queda = totalBudget - totalSpent;
+
   return (
     <div>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "32px", flexWrap: "wrap", gap: "16px" }}>
-        <div>
-          <h1 style={{ fontSize: "28px", margin: "0 0 6px 0", letterSpacing: "-0.5px" }}>
-            Control Financiero y Presupuestos
-          </h1>
-          <p className="text-secondary" style={{ margin: 0, fontSize: "15px" }}>
-            Consolidado global de ingresos, costes previstos, certificaciones y albaranes.
-          </p>
+      <div className="titulo-pag">
+        <div><h1>Gastos</h1><p>De todas tus obras.</p></div>
+        <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+          <button type="button" onClick={exportToCSV} className="btn-secondary" title="Se abre con Excel"><Icono n="descargar" />Descargar para Excel</button>
+          {projects.length > 0 && <button type="button" onClick={() => setIsOpen(true)} className="btn-primary"><Icono n="mas" />Apuntar gasto</button>}
         </div>
-        <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
-          <button
-            onClick={exportToCSV}
-            className="btn-secondary"
-            title="Descargar datos en formato CSV compatible con Excel"
-            style={{ padding: "10px 18px", fontSize: "14px", gap: "8px" }}
-          >
-            <span>📊</span>
-            <span>Exportar Excel / CSV</span>
+      </div>
+
+      <div className="resumen tres">
+        <div><span>Presupuesto</span><strong>{euros(totalBudget)}</strong></div>
+        <div><span>Gastado</span><strong>{euros(totalSpent)}</strong></div>
+        <div><span>{queda < 0 ? "Te has pasado" : "Te queda"}</span><strong className={queda < 0 ? "mal" : ""}>{euros(Math.abs(queda))}</strong></div>
+      </div>
+
+      <div className="glass-panel" style={{ padding: "22px", marginBottom: "24px" }}>
+        <div className="seccion-tit" style={{ alignItems: "center", flexWrap: "wrap" }}>
+          <h2>En qué se va el dinero</h2>
+          <select aria-label="Filtrar por obra" value={projectFilter} onChange={(e) => setProjectFilter(e.target.value)} style={{ padding: "0 12px" }}>
+            <option value="TODOS">Todas las obras</option>
+            {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+        </div>
+        {categoryTotals.map((c) => (
+          <button key={c.key} type="button" className="partida" aria-pressed={categoryFilter === c.key} onClick={() => setCategoryFilter(categoryFilter === c.key ? "TODOS" : c.key)}>
+            <span>{c.label}</span><b>{euros(c.total)}</b>
+            <span className="barra"><i style={{ width: `${(c.total / maximo) * 100}%` }} /></span>
           </button>
-          {projects.length > 0 && (
-            <button 
-              onClick={() => setIsOpen(true)}
-              className="btn-primary"
-              style={{ padding: "10px 20px", fontSize: "14px" }}
-            >
-              <span>+</span>
-              <span>Registrar Movimiento</span>
-            </button>
-          )}
-        </div>
+        ))}
       </div>
 
-      {/* Global Financial Cards */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "20px", marginBottom: "32px" }}>
-        <div className="glass-panel" style={{ padding: "20px" }}>
-          <div style={{ fontSize: "13px", color: "var(--text-secondary)", marginBottom: "4px" }}>Presupuesto Total Contratado</div>
-          <div style={{ fontSize: "28px", fontWeight: "800", color: "#60a5fa" }}>
-            {totalBudget.toLocaleString("es-ES", { style: "currency", currency: "EUR" })}
-          </div>
+      <div className="glass-panel" style={{ padding: "22px" }}>
+        <div className="seccion-tit" style={{ flexWrap: "wrap" }}>
+          <h2>{categoryFilter === "TODOS" ? "Todos los gastos" : nombreCategoria[categoryFilter]}</h2>
+          <span>{categoryFilter !== "TODOS" && <button type="button" className="enlace" style={{ marginRight: "16px", minHeight: "44px" }} onClick={() => setCategoryFilter("TODOS")}>Ver todos</button>}<b>{euros(totalFiltrado)}</b></span>
         </div>
-
-        <div className="glass-panel" style={{ padding: "20px" }}>
-          <div style={{ fontSize: "13px", color: "var(--text-secondary)", marginBottom: "4px" }}>Gasto Real Ejecutado</div>
-          <div style={{ fontSize: "28px", fontWeight: "800", color: "#10b981" }}>
-            {totalSpent.toLocaleString("es-ES", { style: "currency", currency: "EUR" })}
-          </div>
-        </div>
-
-        <div className="glass-panel" style={{ padding: "20px" }}>
-          <div style={{ fontSize: "13px", color: "var(--text-secondary)", marginBottom: "4px" }}>Margen Disponible</div>
-          <div style={{ fontSize: "28px", fontWeight: "800", color: totalBudget - totalSpent >= 0 ? "#fff" : "#f87171" }}>
-            {(totalBudget - totalSpent).toLocaleString("es-ES", { style: "currency", currency: "EUR" })}
-          </div>
-        </div>
-
-        <div className="glass-panel" style={{ padding: "20px" }}>
-          <div style={{ fontSize: "13px", color: "var(--text-secondary)", marginBottom: "4px" }}>% Presupuesto Consumido</div>
-          <div style={{ fontSize: "28px", fontWeight: "800", color: "#f59e0b" }}>
-            {totalBudget > 0 ? `${Math.round((totalSpent / totalBudget) * 100)}%` : "0%"}
-          </div>
-        </div>
-      </div>
-
-      {/* Category Breakdown */}
-      <div style={{ marginBottom: "36px" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px", flexWrap: "wrap", gap: "10px" }}>
-          <h2 style={{ fontSize: "18px", margin: 0, fontWeight: "700" }}>Desglose por Partidas</h2>
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <span style={{ fontSize: "13px", color: "var(--text-secondary)" }}>Filtrar por obra:</span>
-            <select
-              value={projectFilter}
-              onChange={(e) => setProjectFilter(e.target.value)}
-              style={{
-                padding: "6px 12px",
-                borderRadius: "8px",
-                fontSize: "13px",
-                fontWeight: "600",
-                background: "rgba(0,0,0,0.3)",
-                color: "#fff",
-                border: "1px solid var(--surface-border)",
-                outline: "none",
-                cursor: "pointer"
-              }}
-            >
-              <option value="TODOS">Todas las obras ({projects.length})</option>
-              {projects.map((p) => (
-                <option key={p.id} value={p.id}>{p.name}</option>
-              ))}
-            </select>
-          </div>
-        </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "16px" }}>
-          {categoryTotals.map((cat) => (
-            <div 
-              key={cat.key}
-              onClick={() => setCategoryFilter(categoryFilter === cat.key ? "TODOS" : cat.key)}
-              className="glass-panel"
-              style={{
-                padding: "16px",
-                cursor: "pointer",
-                border: categoryFilter === cat.key ? `2px solid ${cat.color}` : "1px solid var(--surface-border)",
-                background: categoryFilter === cat.key ? "rgba(255,255,255,0.08)" : "var(--glass-bg)",
-                transition: "all 0.2s"
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "8px" }}>
-                <span>{cat.icon}</span>
-                <span style={{ fontSize: "13px", fontWeight: "600", color: "var(--text-secondary)" }}>{cat.label}</span>
-              </div>
-              <div style={{ fontSize: "18px", fontWeight: "700", color: "#fff" }}>
-                {cat.total.toLocaleString("es-ES", { style: "currency", currency: "EUR" })}
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Expenses Table */}
-      <div>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-          <h2 style={{ fontSize: "18px", margin: 0, fontWeight: "700" }}>
-            Historial de Gastos y Facturas ({filteredExpenses.length})
-          </h2>
-          {categoryFilter !== "TODOS" && (
-            <button 
-              onClick={() => setCategoryFilter("TODOS")}
-              style={{ fontSize: "13px", color: "var(--accent-primary)", fontWeight: "600" }}
-            >
-              Mostrar todos
-            </button>
-          )}
-        </div>
-
         {filteredExpenses.length === 0 ? (
-          <div className="glass-panel" style={{ padding: "48px 32px", textAlign: "center", color: "var(--text-secondary)" }}>
-            No hay movimientos registrados para esta categoría.
-          </div>
+          <p className="text-secondary" style={{ margin: 0 }}>{expenses.length === 0 ? "Aún no has apuntado gastos." : "No hay gastos con ese filtro."}</p>
         ) : (
-          <div className="glass-panel table-responsive" style={{ padding: "20px" }}>
-            <table style={{ width: "100%", minWidth: "650px", borderCollapse: "collapse", textAlign: "left", fontSize: "14px" }}>
-              <thead>
-                <tr style={{ borderBottom: "1px solid var(--surface-border)" }}>
-                  <th style={{ padding: "12px", color: "var(--text-secondary)" }}>Fecha</th>
-                  <th style={{ padding: "12px", color: "var(--text-secondary)" }}>Obra Asociada</th>
-                  <th style={{ padding: "12px", color: "var(--text-secondary)" }}>Concepto</th>
-                  <th style={{ padding: "12px", color: "var(--text-secondary)" }}>Categoría</th>
-                  <th style={{ padding: "12px", color: "var(--text-secondary)" }}>Proveedor</th>
-                  <th style={{ padding: "12px", color: "var(--text-secondary)" }}>Estado</th>
-                  <th style={{ padding: "12px", color: "var(--text-secondary)", textAlign: "right" }}>Importe</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredExpenses.map((e) => (
-                  <tr key={e.id} style={{ borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
-                    <td style={{ padding: "12px", color: "var(--text-secondary)", whiteSpace: "nowrap" }}>
-                      {new Date(e.date).toLocaleDateString("es-ES")}
-                    </td>
-                    <td style={{ padding: "12px", fontWeight: "600", color: "#60a5fa" }}>
-                      {e.project?.name || "Obra"}
-                    </td>
-                    <td style={{ padding: "12px", fontWeight: "600", color: "#fff" }}>
-                      {e.concept}
-                    </td>
-                    <td style={{ padding: "12px", color: "var(--text-secondary)" }}>
-                      {e.category}
-                    </td>
-                    <td style={{ padding: "12px", color: "var(--text-secondary)" }}>
-                      {e.supplier || "-"}
-                    </td>
-                    <td style={{ padding: "12px" }}>
-                      <span style={{ fontSize: "11px", padding: "2px 8px", borderRadius: "4px", background: "rgba(16, 185, 129, 0.15)", color: "#10b981" }}>
-                        {e.status}
-                      </span>
-                    </td>
-                    <td style={{ padding: "12px", textAlign: "right", fontWeight: "700", color: "#fff" }}>
-                      {e.amount.toLocaleString("es-ES", { style: "currency", currency: "EUR" })}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ul className="lista-lineas">
+            {filteredExpenses.map((e) => (
+              <li key={e.id} className="gasto">
+                <span><b>{e.concept}</b><br /><small>{[e.project?.name, nombreCategoria[e.category] ?? e.category, e.supplier, e.invoiceNumber, fecha(e.date)].filter(Boolean).join(" · ")}</small></span>
+                <span className="importe"><b>{euros(e.amount)}</b><span className={`etq ${e.status === "PAGADO" ? "ok" : "aviso"}`}>{e.status === "PAGADO" ? "Pagado" : e.status === "PENDIENTE" ? "Pendiente" : "En revisión"}</span></span>
+              </li>
+            ))}
+          </ul>
         )}
       </div>
 
       {/* Modal Registrar Gasto */}
       {isOpen && (
-        <div style={{
-          position: "fixed",
-          inset: 0,
-          zIndex: 100,
-          background: "rgba(0, 0, 0, 0.7)",
-          backdropFilter: "blur(8px)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: "20px"
-        }}>
-          <div className="glass-panel slide-up" style={{
-            maxWidth: "520px",
-            width: "100%",
-            padding: "32px",
-            background: "#0f172a"
-          }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "24px" }}>
-              <h2 style={{ margin: 0, fontSize: "20px" }}>Registrar Movimiento Financiero</h2>
-              <button onClick={() => setIsOpen(false)} style={{ color: "var(--text-secondary)", fontSize: "20px" }}>✕</button>
-            </div>
-
+        <Ventana titulo="Apuntar gasto" cerrar={() => setIsOpen(false)}>
             <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
               <div>
-                <label style={{ display: "block", fontSize: "13px", color: "var(--text-secondary)", marginBottom: "4px" }}>Obra Asociada *</label>
-                <select 
+                <label htmlFor="fina-1" className="campo">Obra *</label>
+                <select id="fina-1" 
                   name="projectId" 
                   required
-                  style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid var(--surface-border)", background: "rgba(0,0,0,0.3)", color: "#fff", outline: "none" }}
                 >
                   {projects.map((p) => (
                     <option key={p.id} value={p.id}>{p.name}</option>
@@ -311,38 +161,35 @@ export default function FinancesClient({ projects, expenses, totalBudget, totalS
               </div>
 
               <div>
-                <label style={{ display: "block", fontSize: "13px", color: "var(--text-secondary)", marginBottom: "4px" }}>Concepto del Gasto *</label>
-                <input 
+                <label htmlFor="fina-2" className="campo">Concepto *</label>
+                <input id="fina-2" 
                   type="text" 
                   name="concept" 
                   required 
-                  placeholder="Ej: Acero corrugado B500S 12mm"
-                  style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid var(--surface-border)", background: "rgba(255,255,255,0.05)", color: "#fff", outline: "none" }}
+                  placeholder="Ej.: Sacos de cemento"
                 />
               </div>
 
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "14px" }}>
                 <div>
-                  <label style={{ display: "block", fontSize: "13px", color: "var(--text-secondary)", marginBottom: "4px" }}>Importe (€) *</label>
-                  <input 
+                  <label htmlFor="fina-3" className="campo">Importe (€) *</label>
+                  <input id="fina-3" 
                     type="number" 
                     name="amount" 
                     required 
                     step="0.01" 
                     placeholder="2450.00"
-                    style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid var(--surface-border)", background: "rgba(255,255,255,0.05)", color: "#fff", outline: "none" }}
                   />
                 </div>
 
                 <div>
-                  <label style={{ display: "block", fontSize: "13px", color: "var(--text-secondary)", marginBottom: "4px" }}>Categoría</label>
-                  <select 
+                  <label htmlFor="fina-4" className="campo">Categoría</label>
+                  <select id="fina-4" 
                     name="category" 
                     defaultValue="MATERIALES"
-                    style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid var(--surface-border)", background: "rgba(0,0,0,0.3)", color: "#fff", outline: "none" }}
                   >
                     <option value="MATERIALES">Materiales</option>
-                    <option value="MANO_DE_OBRA">Mano de Obra</option>
+                    <option value="MANO_DE_OBRA">Mano de obra</option>
                     <option value="MAQUINARIA">Maquinaria</option>
                     <option value="SUBCONTRATAS">Subcontratas</option>
                     <option value="OTROS">Otros</option>
@@ -352,22 +199,20 @@ export default function FinancesClient({ projects, expenses, totalBudget, totalS
 
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "14px" }}>
                 <div>
-                  <label style={{ display: "block", fontSize: "13px", color: "var(--text-secondary)", marginBottom: "4px" }}>Proveedor</label>
-                  <input 
+                  <label htmlFor="fina-5" className="campo">Proveedor</label>
+                  <input id="fina-5" 
                     type="text" 
                     name="supplier" 
-                    placeholder="Ej: Hierros y Aceros S.L."
-                    style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid var(--surface-border)", background: "rgba(255,255,255,0.05)", color: "#fff", outline: "none" }}
+                    placeholder="Ej.: Hierros y Aceros S.L."
                   />
                 </div>
 
                 <div>
-                  <label style={{ display: "block", fontSize: "13px", color: "var(--text-secondary)", marginBottom: "4px" }}>Nº Factura / Albarán</label>
-                  <input 
+                  <label htmlFor="fina-6" className="campo">Número de factura o albarán</label>
+                  <input id="fina-6" 
                     type="text" 
                     name="invoiceNumber" 
                     placeholder="F-2026-084"
-                    style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid var(--surface-border)", background: "rgba(255,255,255,0.05)", color: "#fff", outline: "none" }}
                   />
                 </div>
               </div>
@@ -387,12 +232,11 @@ export default function FinancesClient({ projects, expenses, totalBudget, totalS
                   className="btn-primary"
                   style={{ padding: "10px 24px" }}
                 >
-                  {loading ? "Guardando..." : "Guardar Gasto"}
+                  {loading ? "Guardando..." : "Guardar gasto"}
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </Ventana>
       )}
     </div>
   );

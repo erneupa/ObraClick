@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import DashboardSidebar from "@/components/DashboardSidebar";
 import DashboardHeader from "@/components/DashboardHeader";
+import { diasDePrueba } from "@/lib/formato";
 
 export const instant = false;
 
@@ -19,8 +20,9 @@ export default async function DashboardLayout({
   }
 
   let plan = "FREE";
+  let nombre = session.user?.name || "Usuario";
+  let rol = "";
   let trialEndsAt: string | null = null;
-  let projectCount = 0;
   if (session?.user?.email) {
     try {
       const dbUser = await prisma.user.findUnique({
@@ -29,9 +31,8 @@ export default async function DashboardLayout({
           id: true,
           plan: true,
           trialEndsAt: true,
-          _count: {
-            select: { projects: true }
-          }
+          name: true,
+          role: true,
         }
       });
       if (dbUser) {
@@ -46,18 +47,22 @@ export default async function DashboardLayout({
         } else {
           trialEndsAt = dbUser.trialEndsAt ? dbUser.trialEndsAt.toISOString() : null;
         }
-        projectCount = dbUser._count?.projects || 0;
+        nombre = dbUser.name || nombre;
+        rol = dbUser.role || "";
       }
-    } catch (e) {
+    } catch {
       // fallback to FREE
     }
   }
 
+  const isPro = plan === "PRO" || plan === "ENTERPRISE";
+  const dias = diasDePrueba(plan, trialEndsAt);
+
   return (
     <div className="dashboard-container">
-      <DashboardSidebar plan={plan} projectCount={projectCount} trialEndsAt={trialEndsAt} />
+      <DashboardSidebar isPro={isPro} dias={dias} />
       <div className="dashboard-main-area">
-        <DashboardHeader plan={plan} trialEndsAt={trialEndsAt} />
+        <DashboardHeader nombre={nombre} rol={rol} imagen={session.user?.image} isPro={isPro} dias={dias} />
         <main className="dashboard-content">
           {children}
         </main>

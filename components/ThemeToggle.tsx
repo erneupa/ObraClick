@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
+import Icono from "@/components/Icono";
 
 function subscribe(callback: () => void) {
   window.addEventListener("storage", callback);
@@ -42,27 +43,8 @@ export default function ThemeToggle() {
   }
 
   return (
-    <button
-      onClick={toggleTheme}
-      title={theme === "dark" ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
-      aria-label="Cambiar tema visual"
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        flex: "none",
-        width: "44px",
-        height: "44px",
-        borderRadius: "10px",
-        background: theme === "dark" ? "rgba(255, 255, 255, 0.08)" : "rgba(15, 23, 42, 0.08)",
-        border: "1px solid var(--surface-border)",
-        color: "var(--text-primary)",
-        fontSize: "16px",
-        cursor: "pointer",
-        transition: "all 0.2s ease",
-      }}
-    >
-      <span>{theme === "dark" ? "☀️" : "🌙"}</span>
+    <button type="button" onClick={toggleTheme} className="icono-btn" title={theme === "dark" ? "Pasar a claro" : "Pasar a oscuro"} aria-label={theme === "dark" ? "Pasar a modo claro" : "Pasar a modo oscuro"}>
+      <Icono n={theme === "dark" ? "sol" : "luna"} t={22} />
     </button>
   );
 }

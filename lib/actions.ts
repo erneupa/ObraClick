@@ -196,14 +196,13 @@ export async function createProject(formData: FormData) {
       clientName,
       budget,
       spent: 0,
-      // El primer hito ("Planificación y Permisos") nace completado: 1 de 6 = 17 %
-      progress: 17,
+      progress: 0,
       status,
       endDate,
       userId: user.id,
       milestones: {
         create: [
-          { title: "Planificación y Permisos de Obra", order: 1, completed: true, completedAt: new Date() },
+          { title: "Planificación y Permisos de Obra", order: 1, completed: false },
           { title: "Cimentación y Movimiento de Tierras", order: 2, completed: false },
           { title: "Estructura de Hormigón / Acero", order: 3, completed: false },
           { title: "Cerramientos y Albañilería", order: 4, completed: false },

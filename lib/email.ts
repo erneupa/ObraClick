@@ -67,57 +67,38 @@ export async function sendEmail({ to, subject, html }: SendEmailParams): Promise
   }
 }
 
-// 1. Email de Bienvenida
+/** Plantilla común: fondo claro, cabecera azul y un solo botón. */
+function plantilla(titulo: string, cuerpo: string, boton: string, enlace: string, nota = "") {
+  return `<!DOCTYPE html>
+<html lang="es">
+  <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width" /></head>
+  <body style="margin:0;padding:24px 12px;background:#f3f5fb;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0b1330;">
+    <div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:10px;overflow:hidden;">
+      <div style="background:#1747e0;border-bottom:8px solid #b5532c;color:#ffffff;padding:20px 28px;font-size:20px;font-weight:800;">CertiObra</div>
+      <div style="padding:28px;font-size:16px;line-height:1.55;">
+        <h1 style="margin:0 0 14px;font-size:24px;line-height:1.2;">${titulo}</h1>
+        ${cuerpo}
+        <p style="margin:26px 0;"><a href="${escapeHtml(enlace)}" style="background:#1747e0;color:#ffffff;padding:14px 22px;border-radius:8px;font-weight:700;text-decoration:none;display:inline-block;">${boton}</a></p>
+        ${nota && `<p style="margin:0;font-size:14px;color:#56607a;">${nota}</p>`}
+      </div>
+    </div>
+  </body>
+</html>`;
+}
+
 export async function sendWelcomeEmail(to: string, userName: string) {
-  const appUrl = getSiteUrl();
-  const html = `
-    <!DOCTYPE html>
-    <html>
-      <head><meta charset="utf-8" /></head>
-      <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #0b0f19; color: #f8fafc; padding: 40px 20px;">
-        <div style="max-width: 600px; margin: 0 auto; background: #131d31; border: 1px solid #1e293b; border-radius: 16px; padding: 36px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
-          <div style="text-align: center; margin-bottom: 28px;">
-            <h1 style="color: #3b82f6; font-size: 26px; margin: 0; font-weight: 800;">🏗️ CertiObra</h1>
-            <p style="color: #94a3b8; font-size: 13px; margin-top: 4px;">Control & Certificación de Obras en la Nube</p>
-          </div>
-
-          <h2 style="color: #ffffff; font-size: 20px;">¡Bienvenido a CertiObra, ${escapeHtml(userName)}!</h2>
-          <p style="color: #cbd5e1; font-size: 15px; line-height: 1.6;">
-            Tu cuenta ha sido creada con éxito. Ya puedes gestionar tus obras, crear partes diarios con fotos en tiempo real y controlar presupuestos con alertas de sobrecostes.
-          </p>
-
-          <div style="background: rgba(59, 130, 246, 0.1); border-left: 4px solid #3b82f6; padding: 16px; border-radius: 8px; margin: 24px 0;">
-            <p style="margin: 0; color: #93c5fd; font-weight: 600; font-size: 14px;">
-              🎁 Tienes 14 días de prueba completa sin tarjeta de crédito.
-            </p>
-            <p style="margin: 6px 0 0 0; color: #cbd5e1; font-size: 13px;">
-              Aprovecha para crear tu primer proyecto y exportar una certificación de prueba en PDF.
-            </p>
-          </div>
-
-          <div style="text-align: center; margin: 32px 0;">
-            <a href="${appUrl}/dashboard" style="background: #3b82f6; color: #ffffff; padding: 14px 28px; border-radius: 10px; font-weight: 700; text-decoration: none; display: inline-block; font-size: 15px;">
-              Acceder a mi Panel de Control →
-            </a>
-          </div>
-
-          <hr style="border: none; border-top: 1px solid #1e293b; margin: 28px 0;" />
-          <p style="color: #64748b; font-size: 12px; text-align: center; margin: 0;">
-            © ${new Date().getFullYear()} CertiObra · Todos los derechos reservados.
-          </p>
-        </div>
-      </body>
-    </html>
-  `;
-
   return sendEmail({
     to,
-    subject: "Bienvenido a CertiObra 🏗️ Tu cuenta está lista",
-    html,
+    subject: "Tu cuenta de CertiObra está lista",
+    html: plantilla(
+      `Hola, ${escapeHtml(userName)}`,
+      "<p style=\"margin:0;\">Ya puedes crear tu primera obra, apuntar gastos y hacer partes con foto y firma. Tienes 14 días de prueba, sin tarjeta.</p>",
+      "Crear mi primera obra",
+      `${getSiteUrl()}/dashboard`
+    ),
   });
 }
 
-// 2. Alerta de Incidencia Urgente
 export async function sendUrgentIncidentEmail(
   to: string,
   projectName: string,
@@ -125,129 +106,42 @@ export async function sendUrgentIncidentEmail(
   priority: string,
   assignedTo?: string | null
 ) {
-  const appUrl = getSiteUrl();
-  const html = `
-    <!DOCTYPE html>
-    <html>
-      <head><meta charset="utf-8" /></head>
-      <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #0b0f19; color: #f8fafc; padding: 40px 20px;">
-        <div style="max-width: 600px; margin: 0 auto; background: #131d31; border: 1px solid #dc2626; border-radius: 16px; padding: 36px;">
-          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 20px;">
-            <span style="font-size: 28px;">🚨</span>
-            <div>
-              <h2 style="color: #ef4444; font-size: 20px; margin: 0;">ALERTA DE INCIDENCIA EN OBRA</h2>
-              <span style="color: #94a3b8; font-size: 13px;">Proyecto: <strong>${escapeHtml(projectName)}</strong></span>
-            </div>
-          </div>
-
-          <div style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 10px; padding: 18px; margin: 20px 0;">
-            <div style="font-size: 16px; font-weight: 700; color: #fff; margin-bottom: 8px;">
-              ${escapeHtml(incidentTitle)}
-            </div>
-            <div style="font-size: 13px; color: #cbd5e1;">
-              <strong>Prioridad:</strong> <span style="color: #f87171; font-weight: 700;">${escapeHtml(priority)}</span><br />
-              <strong>Responsable asignado:</strong> ${escapeHtml(assignedTo || "Sin asignar")}
-            </div>
-          </div>
-
-          <p style="color: #cbd5e1; font-size: 14px; line-height: 1.6;">
-            Se ha registrado una incidencia crítica en la obra que requiere atención técnica o coordinación con la subcontrata implicada.
-          </p>
-
-          <div style="text-align: center; margin: 28px 0;">
-            <a href="${appUrl}/dashboard" style="background: #dc2626; color: #ffffff; padding: 12px 24px; border-radius: 8px; font-weight: 700; text-decoration: none; display: inline-block; font-size: 14px;">
-              Revisar Incidencia en CertiObra →
-            </a>
-          </div>
-        </div>
-      </body>
-    </html>
-  `;
-
   return sendEmail({
     to,
-    subject: `🚨 [INCIDENCIA ${priority}] en ${projectName}`,
-    html,
+    subject: `Incidencia ${priority.toLowerCase()} en ${projectName}`,
+    html: plantilla(
+      escapeHtml(incidentTitle),
+      `<p style="margin:0;">Obra: <b>${escapeHtml(projectName)}</b><br />Prioridad: <b>${escapeHtml(priority.toLowerCase())}</b><br />Responsable: <b>${escapeHtml(assignedTo || "sin asignar")}</b></p>`,
+      "Ver la incidencia",
+      `${getSiteUrl()}/dashboard/proyectos`
+    ),
   });
 }
 
-// 3. Aviso de Prueba por Expirar
 export async function sendTrialExpiringEmail(to: string, userName: string, daysLeft: number) {
-  const appUrl = getSiteUrl();
-  const html = `
-    <!DOCTYPE html>
-    <html>
-      <head><meta charset="utf-8" /></head>
-      <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #0b0f19; color: #f8fafc; padding: 40px 20px;">
-        <div style="max-width: 600px; margin: 0 auto; background: #131d31; border: 1px solid #f59e0b; border-radius: 16px; padding: 36px;">
-          <h2 style="color: #f59e0b; font-size: 20px; margin-top: 0;">⏳ Tu prueba gratuita en CertiObra finaliza en ${daysLeft} días</h2>
-          <p style="color: #cbd5e1; font-size: 15px; line-height: 1.6;">
-            Hola ${escapeHtml(userName)}, tu período de evaluación de 14 días está a punto de concluir. Para seguir certificando obras sin marca de agua y con almacenamiento ilimitado de partes diarios, activa el Plan PRO.
-          </p>
-          <div style="text-align: center; margin: 28px 0;">
-            <a href="${appUrl}/dashboard" style="background: #f59e0b; color: #000; padding: 12px 24px; border-radius: 8px; font-weight: 700; text-decoration: none; display: inline-block; font-size: 14px;">
-              Activar Plan PRO ⭐
-            </a>
-          </div>
-        </div>
-      </body>
-    </html>
-  `;
-
+  const dias = `${daysLeft} ${daysLeft === 1 ? "día" : "días"}`;
   return sendEmail({
     to,
-    subject: `⏳ Tu prueba de CertiObra expira en ${daysLeft} días`,
-    html,
+    subject: `Te quedan ${dias} de prueba en CertiObra`,
+    html: plantilla(
+      `Te quedan ${dias} de prueba`,
+      `<p style="margin:0;">Hola, ${escapeHtml(userName)}. Cuando termine podrás seguir viendo tus obras, pero no añadir nada nuevo. Con el plan Pro tienes obras y equipo sin límite y los PDF sin marca de agua.</p>`,
+      "Ver el plan Pro",
+      `${getSiteUrl()}/dashboard/suscripcion`
+    ),
   });
 }
 
-// 4. Recuperación de Contraseña
 export async function sendPasswordResetEmail(to: string, userName: string, resetLink: string) {
-  const html = `
-    <!DOCTYPE html>
-    <html>
-      <head><meta charset="utf-8" /></head>
-      <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #0b0f19; color: #f8fafc; padding: 40px 20px;">
-        <div style="max-width: 600px; margin: 0 auto; background: #131d31; border: 1px solid #1e293b; border-radius: 16px; padding: 36px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
-          <div style="text-align: center; margin-bottom: 28px;">
-            <h1 style="color: #3b82f6; font-size: 26px; margin: 0; font-weight: 800;">🏗️ CertiObra</h1>
-            <p style="color: #94a3b8; font-size: 13px; margin-top: 4px;">Recuperación Segura de Contraseña</p>
-          </div>
-
-          <h2 style="color: #ffffff; font-size: 20px;">Restablecer contraseña</h2>
-          <p style="color: #cbd5e1; font-size: 15px; line-height: 1.6;">
-            Hola ${escapeHtml(userName)}, hemos recibido una solicitud para restablecer la contraseña de tu cuenta en CertiObra.
-          </p>
-
-          <p style="color: #cbd5e1; font-size: 15px; line-height: 1.6;">
-            Haz clic en el siguiente botón para elegir una nueva contraseña:
-          </p>
-
-          <div style="text-align: center; margin: 32px 0;">
-            <a href="${resetLink}" style="background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); color: #ffffff; padding: 14px 28px; border-radius: 10px; font-weight: 700; text-decoration: none; display: inline-block; font-size: 15px; box-shadow: 0 4px 14px rgba(59, 130, 246, 0.4);">
-              🔐 Restablecer mi Contraseña
-            </a>
-          </div>
-
-          <div style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); padding: 14px; border-radius: 8px; margin: 24px 0;">
-            <p style="margin: 0; color: #94a3b8; font-size: 12px; line-height: 1.5;">
-              ⏱️ <strong>Este enlace expirará en 1 hora</strong> por motivos de seguridad.<br />
-              Si no has solicitado este cambio, puedes ignorar este correo; tu contraseña actual continuará siendo segura.
-            </p>
-          </div>
-
-          <hr style="border: none; border-top: 1px solid #1e293b; margin: 28px 0;" />
-          <p style="color: #64748b; font-size: 12px; text-align: center; margin: 0;">
-            © ${new Date().getFullYear()} CertiObra · Software de Gestión de Obras
-          </p>
-        </div>
-      </body>
-    </html>
-  `;
-
   return sendEmail({
     to,
-    subject: "🔐 Restablecer tu contraseña en CertiObra",
-    html,
+    subject: "Pon una contraseña nueva en CertiObra",
+    html: plantilla(
+      "Pon una contraseña nueva",
+      `<p style="margin:0;">Hola, ${escapeHtml(userName)}. Has pedido cambiar la contraseña de tu cuenta.</p>`,
+      "Elegir contraseña",
+      resetLink,
+      "El enlace vale durante 1 hora. Si no lo has pedido tú, no hagas nada: tu contraseña sigue igual."
+    ),
   });
 }

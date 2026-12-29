@@ -5,6 +5,7 @@ import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { registerUser } from "@/lib/actions";
+import Icono from "@/components/Icono";
 
 function getServerErrorMsg(serverError?: string): string | null {
   if (!serverError) return null;
@@ -52,7 +53,7 @@ export default function AuthForm({ serverError }: { serverError?: string }) {
       if (res?.error) {
         setError(res.error);
       } else {
-        setSuccess("¡Acceso correcto! Entrando al panel...");
+        setSuccess("Entrando…");
         router.push("/dashboard");
         router.refresh();
       }
@@ -69,12 +70,12 @@ export default function AuthForm({ serverError }: { serverError?: string }) {
     setSuccess(null);
 
     if (!cif.trim()) {
-      setError("El CIF o NIF de la empresa/autónomo es obligatorio para la validez de los certificados.");
+      setError("Pon el CIF o NIF de tu empresa.");
       return;
     }
 
     if (!acceptTerms) {
-      setError("Debes aceptar el Aviso Legal, los Términos de Servicio y la Política de Privacidad para continuar (RGPD Art. 7).");
+      setError("Debes aceptar el Aviso Legal, los Términos de Servicio y la Política de Privacidad para continuar.");
       return;
     }
 
@@ -94,7 +95,7 @@ export default function AuthForm({ serverError }: { serverError?: string }) {
         setError(result.error);
         return;
       }
-      setSuccess("¡Cuenta creada con éxito! Iniciando sesión...");
+      setSuccess("Cuenta creada. Entrando…");
       
       // Auto login after registration
       const res = await signIn("credentials", {
@@ -122,7 +123,7 @@ export default function AuthForm({ serverError }: { serverError?: string }) {
       {/* Tab Switcher */}
       <div style={{
         display: "flex",
-        background: "rgba(0, 0, 0, 0.3)",
+        background: "var(--relleno)",
         borderRadius: "10px",
         padding: "4px",
         marginBottom: "24px",
@@ -135,7 +136,7 @@ export default function AuthForm({ serverError }: { serverError?: string }) {
             flex: 1,
             padding: "8px 12px",
             borderRadius: "8px",
-            fontSize: "13px",
+            fontSize: "14px",
             fontWeight: "600",
             border: "none",
             cursor: "pointer",
@@ -144,7 +145,7 @@ export default function AuthForm({ serverError }: { serverError?: string }) {
             transition: "all 0.2s"
           }}
         >
-          Iniciar Sesión
+          Entrar
         </button>
         <button
           type="button"
@@ -153,7 +154,7 @@ export default function AuthForm({ serverError }: { serverError?: string }) {
             flex: 1,
             padding: "8px 12px",
             borderRadius: "8px",
-            fontSize: "13px",
+            fontSize: "14px",
             fontWeight: "600",
             border: "none",
             cursor: "pointer",
@@ -162,7 +163,7 @@ export default function AuthForm({ serverError }: { serverError?: string }) {
             transition: "all 0.2s"
           }}
         >
-          Crear Cuenta
+          Crear cuenta
         </button>
       </div>
 
@@ -211,7 +212,7 @@ export default function AuthForm({ serverError }: { serverError?: string }) {
       {/* Divider */}
       <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "20px" }}>
         <div style={{ flex: 1, height: "1px", background: "var(--surface-border)" }} />
-        <span style={{ fontSize: "12px", color: "var(--text-secondary)", textTransform: "uppercase" }}>
+        <span style={{ fontSize: "14px", color: "var(--text-secondary)", }}>
           o con correo y contraseña
         </span>
         <div style={{ flex: 1, height: "1px", background: "var(--surface-border)" }} />
@@ -222,24 +223,24 @@ export default function AuthForm({ serverError }: { serverError?: string }) {
         <div style={{
           padding: "10px 14px",
           borderRadius: "8px",
-          background: "rgba(239, 68, 68, 0.15)",
-          border: "1px solid rgba(239, 68, 68, 0.3)",
-          color: "#f87171",
-          fontSize: "13px",
+          background: "var(--tinte-mal)",
+          border: "1px solid var(--mal)",
+          color: "var(--mal)",
+          fontSize: "14px",
           marginBottom: "16px",
           textAlign: "left"
         }}>
-          ⚠️ {error}
+          {error}
         </div>
       )}
       {success && (
         <div style={{
           padding: "10px 14px",
           borderRadius: "8px",
-          background: "rgba(16, 185, 129, 0.15)",
-          border: "1px solid rgba(16, 185, 129, 0.3)",
-          color: "#34d399",
-          fontSize: "13px",
+          background: "var(--tinte-ok)",
+          border: "1px solid var(--ok)",
+          color: "var(--ok)",
+          fontSize: "14px",
           marginBottom: "16px",
           textAlign: "left"
         }}>
@@ -251,8 +252,8 @@ export default function AuthForm({ serverError }: { serverError?: string }) {
       {mode === "login" ? (
         <form onSubmit={handleLogin} style={{ display: "flex", flexDirection: "column", gap: "14px", textAlign: "left" }}>
           <div>
-            <label style={{ display: "block", fontSize: "12px", fontWeight: "600", color: "var(--text-secondary)", marginBottom: "4px" }}>
-              Correo Electrónico
+            <label style={{ display: "block", fontSize: "14px", fontWeight: "600", color: "var(--text-secondary)", marginBottom: "4px" }}>
+              Correo
             </label>
             <input
               type="email"
@@ -265,22 +266,21 @@ export default function AuthForm({ serverError }: { serverError?: string }) {
                 padding: "10px 12px",
                 borderRadius: "8px",
                 border: "1px solid var(--surface-border)",
-                background: "rgba(255, 255, 255, 0.05)",
-                color: "#fff",
+                background: "var(--relleno)",
+                color: "var(--text-primary)",
                 fontSize: "14px",
-                outline: "none"
               }}
             />
           </div>
 
           <div>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px" }}>
-              <label style={{ fontSize: "12px", fontWeight: "600", color: "var(--text-secondary)" }}>
+              <label style={{ fontSize: "14px", fontWeight: "600", color: "var(--text-secondary)" }}>
                 Contraseña
               </label>
               <Link
                 href="/recuperar-password"
-                style={{ fontSize: "12px", color: "var(--accent-primary)", textDecoration: "none", transition: "opacity 0.2s" }}
+                style={{ fontSize: "14px", color: "var(--enlace)", textDecoration: "none", transition: "opacity 0.2s" }}
               >
                 ¿Has olvidado tu contraseña?
               </Link>
@@ -296,10 +296,9 @@ export default function AuthForm({ serverError }: { serverError?: string }) {
                 padding: "10px 12px",
                 borderRadius: "8px",
                 border: "1px solid var(--surface-border)",
-                background: "rgba(255, 255, 255, 0.05)",
-                color: "#fff",
+                background: "var(--relleno)",
+                color: "var(--text-primary)",
                 fontSize: "14px",
-                outline: "none"
               }}
             />
           </div>
@@ -315,14 +314,14 @@ export default function AuthForm({ serverError }: { serverError?: string }) {
               marginTop: "6px"
             }}
           >
-            {loading ? "Accediendo..." : "Entrar a mi Panel de Obra →"}
+            {loading ? "Entrando…" : "Entrar"}
           </button>
         </form>
       ) : (
         <form onSubmit={handleRegister} style={{ display: "flex", flexDirection: "column", gap: "14px", textAlign: "left" }}>
           <div>
-            <label style={{ display: "block", fontSize: "12px", fontWeight: "600", color: "var(--text-secondary)", marginBottom: "4px" }}>
-              Nombre y Apellidos *
+            <label style={{ display: "block", fontSize: "14px", fontWeight: "600", color: "var(--text-secondary)", marginBottom: "4px" }}>
+              Nombre y apellidos *
             </label>
             <input
               type="text"
@@ -335,18 +334,17 @@ export default function AuthForm({ serverError }: { serverError?: string }) {
                 padding: "10px 12px",
                 borderRadius: "8px",
                 border: "1px solid var(--surface-border)",
-                background: "rgba(255, 255, 255, 0.05)",
-                color: "#fff",
+                background: "var(--relleno)",
+                color: "var(--text-primary)",
                 fontSize: "14px",
-                outline: "none"
               }}
             />
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: "14px" }}>
             <div>
-              <label style={{ display: "block", fontSize: "12px", fontWeight: "600", color: "var(--text-secondary)", marginBottom: "4px" }}>
-                Empresa / Constructora
+              <label style={{ display: "block", fontSize: "14px", fontWeight: "600", color: "var(--text-secondary)", marginBottom: "4px" }}>
+                Empresa
               </label>
               <input
                 type="text"
@@ -358,17 +356,16 @@ export default function AuthForm({ serverError }: { serverError?: string }) {
                   padding: "10px 12px",
                   borderRadius: "8px",
                   border: "1px solid var(--surface-border)",
-                  background: "rgba(255, 255, 255, 0.05)",
-                  color: "#fff",
+                  background: "var(--relleno)",
+                  color: "var(--text-primary)",
                   fontSize: "14px",
-                  outline: "none"
                 }}
               />
             </div>
 
             <div>
-              <label style={{ display: "block", fontSize: "12px", fontWeight: "600", color: "var(--text-secondary)", marginBottom: "4px" }}>
-                CIF / NIF Oficial *
+              <label style={{ display: "block", fontSize: "14px", fontWeight: "600", color: "var(--text-secondary)", marginBottom: "4px" }}>
+                CIF o NIF *
               </label>
               <input
                 type="text"
@@ -381,23 +378,20 @@ export default function AuthForm({ serverError }: { serverError?: string }) {
                   padding: "10px 12px",
                   borderRadius: "8px",
                   border: "1px solid var(--surface-border)",
-                  background: "rgba(255, 255, 255, 0.05)",
-                  color: "#fff",
+                  background: "var(--relleno)",
+                  color: "var(--text-primary)",
                   fontSize: "14px",
-                  outline: "none",
-                  letterSpacing: "0.5px",
-                  textTransform: "uppercase"
                 }}
               />
             </div>
           </div>
-          <p style={{ margin: "-6px 0 0 0", fontSize: "11px", color: "#94a3b8", display: "flex", alignItems: "center", gap: "5px" }}>
-            🔒 <span>1 prueba de 14 días por CIF fiscal. Imprescindible para certificar partes de obra con validez oficial.</span>
+          <p style={{ margin: "-6px 0 0 0", fontSize: "14px", color: "var(--text-secondary)", display: "flex", alignItems: "center", gap: "5px" }}>
+            <Icono n="candado" /> <span>Lo usamos para dar una sola prueba por empresa.</span>
           </p>
 
           <div>
-            <label style={{ display: "block", fontSize: "12px", fontWeight: "600", color: "var(--text-secondary)", marginBottom: "4px" }}>
-              Correo de Empresa *
+            <label style={{ display: "block", fontSize: "14px", fontWeight: "600", color: "var(--text-secondary)", marginBottom: "4px" }}>
+              Correo *
             </label>
             <input
               type="email"
@@ -410,17 +404,16 @@ export default function AuthForm({ serverError }: { serverError?: string }) {
                 padding: "10px 12px",
                 borderRadius: "8px",
                 border: "1px solid var(--surface-border)",
-                background: "rgba(255, 255, 255, 0.05)",
-                color: "#fff",
+                background: "var(--relleno)",
+                color: "var(--text-primary)",
                 fontSize: "14px",
-                outline: "none"
               }}
             />
           </div>
 
           <div>
-            <label style={{ display: "block", fontSize: "12px", fontWeight: "600", color: "var(--text-secondary)", marginBottom: "4px" }}>
-              Perfil Profesional
+            <label style={{ display: "block", fontSize: "14px", fontWeight: "600", color: "var(--text-secondary)", marginBottom: "4px" }}>
+              Qué haces en la obra
             </label>
             <select
               value={role}
@@ -430,10 +423,9 @@ export default function AuthForm({ serverError }: { serverError?: string }) {
                 padding: "10px 12px",
                 borderRadius: "8px",
                 border: "1px solid var(--surface-border)",
-                background: "rgba(15, 23, 42, 0.9)",
-                color: "#fff",
+                background: "var(--surface-color)",
+                color: "var(--text-primary)",
                 fontSize: "14px",
-                outline: "none"
               }}
             >
               <option value="Jefe de Obra">Jefe de Obra</option>
@@ -444,7 +436,7 @@ export default function AuthForm({ serverError }: { serverError?: string }) {
           </div>
 
           <div>
-            <label style={{ display: "block", fontSize: "12px", fontWeight: "600", color: "var(--text-secondary)", marginBottom: "4px" }}>
+            <label style={{ display: "block", fontSize: "14px", fontWeight: "600", color: "var(--text-secondary)", marginBottom: "4px" }}>
               Contraseña (mínimo 8 caracteres) *
             </label>
             <input
@@ -460,10 +452,9 @@ export default function AuthForm({ serverError }: { serverError?: string }) {
                 padding: "10px 12px",
                 borderRadius: "8px",
                 border: "1px solid var(--surface-border)",
-                background: "rgba(255, 255, 255, 0.05)",
-                color: "#fff",
+                background: "var(--relleno)",
+                color: "var(--text-primary)",
                 fontSize: "14px",
-                outline: "none"
               }}
             />
           </div>
@@ -477,11 +468,11 @@ export default function AuthForm({ serverError }: { serverError?: string }) {
               onChange={(e) => setAcceptTerms(e.target.checked)}
               style={{ marginTop: "3px", cursor: "pointer", accentColor: "var(--accent-primary)" }}
             />
-            <label htmlFor="acceptTerms" style={{ fontSize: "12px", color: "var(--text-secondary)", lineHeight: "1.4", cursor: "pointer" }}>
+            <label htmlFor="acceptTerms" style={{ fontSize: "14px", color: "var(--text-secondary)", lineHeight: "1.4", cursor: "pointer" }}>
               He leído y acepto el{" "}
-              <a href="/aviso-legal" target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent-primary)", textDecoration: "underline" }}>Aviso Legal</a>, los{" "}
-              <a href="/terminos" target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent-primary)", textDecoration: "underline" }}>Términos de Servicio</a> y la{" "}
-              <a href="/privacidad" target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent-primary)", textDecoration: "underline" }}>Política de Privacidad</a> (RGPD Art. 7).
+              <a href="/aviso-legal" target="_blank" rel="noopener noreferrer" style={{ color: "var(--enlace)", textDecoration: "underline" }}>Aviso Legal</a>, los{" "}
+              <a href="/terminos" target="_blank" rel="noopener noreferrer" style={{ color: "var(--enlace)", textDecoration: "underline" }}>Términos de Servicio</a> y la{" "}
+              <a href="/privacidad" target="_blank" rel="noopener noreferrer" style={{ color: "var(--enlace)", textDecoration: "underline" }}>Política de Privacidad</a> (RGPD Art. 7).
             </label>
           </div>
 
@@ -494,10 +485,10 @@ export default function AuthForm({ serverError }: { serverError?: string }) {
               padding: "12px",
               fontSize: "14px",
               marginTop: "6px",
-              background: "linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)"
+              background: "var(--accent-primary)"
             }}
           >
-            {loading ? "Creando cuenta..." : "Iniciar Prueba de 14 Días (1 Obra) 🚀"}
+            {loading ? "Creando cuenta..." : "Empezar la prueba"}
           </button>
         </form>
       )}

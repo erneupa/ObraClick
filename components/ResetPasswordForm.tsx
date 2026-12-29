@@ -5,6 +5,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { requestPasswordReset, resetPasswordWithToken } from "@/lib/actions";
 import { useToast } from "@/components/ToastProvider";
+import Icono from "@/components/Icono";
 
 export default function ResetPasswordForm() {
   const searchParams = useSearchParams();
@@ -100,8 +101,8 @@ export default function ResetPasswordForm() {
               width: "56px",
               height: "56px",
               borderRadius: "50%",
-              background: "rgba(16, 185, 129, 0.2)",
-              color: "#34d399",
+              background: "var(--tinte-ok)",
+              color: "var(--ok)",
               fontSize: "28px",
               marginBottom: "16px",
             }}
@@ -137,18 +138,18 @@ export default function ResetPasswordForm() {
             style={{
               padding: "10px 14px",
               borderRadius: "8px",
-              background: "rgba(239, 68, 68, 0.15)",
-              border: "1px solid rgba(239, 68, 68, 0.3)",
-              color: "#f87171",
-              fontSize: "13px",
+              background: "var(--tinte-mal)",
+              border: "1px solid var(--mal)",
+              color: "var(--mal)",
+              fontSize: "14px",
             }}
           >
-            ⚠️ {error}
+            {error}
           </div>
         )}
 
         <div>
-          <label style={{ display: "block", fontSize: "12px", fontWeight: "600", color: "var(--text-secondary)", marginBottom: "4px" }}>
+          <label style={{ display: "block", fontSize: "14px", fontWeight: "600", color: "var(--text-secondary)", marginBottom: "4px" }}>
             Nueva Contraseña (mínimo 8 caracteres) *
           </label>
           <input
@@ -165,16 +166,15 @@ export default function ResetPasswordForm() {
               padding: "10px 12px",
               borderRadius: "8px",
               border: "1px solid var(--surface-border)",
-              background: "rgba(255, 255, 255, 0.05)",
-              color: "#fff",
+              background: "var(--relleno)",
+              color: "var(--text-primary)",
               fontSize: "14px",
-              outline: "none",
             }}
           />
         </div>
 
         <div>
-          <label style={{ display: "block", fontSize: "12px", fontWeight: "600", color: "var(--text-secondary)", marginBottom: "4px" }}>
+          <label style={{ display: "block", fontSize: "14px", fontWeight: "600", color: "var(--text-secondary)", marginBottom: "4px" }}>
             Confirmar Nueva Contraseña *
           </label>
           <input
@@ -191,10 +191,9 @@ export default function ResetPasswordForm() {
               padding: "10px 12px",
               borderRadius: "8px",
               border: "1px solid var(--surface-border)",
-              background: "rgba(255, 255, 255, 0.05)",
-              color: "#fff",
+              background: "var(--relleno)",
+              color: "var(--text-primary)",
               fontSize: "14px",
-              outline: "none",
             }}
           />
         </div>
@@ -210,13 +209,13 @@ export default function ResetPasswordForm() {
             marginTop: "6px",
           }}
         >
-          {loading ? "Actualizando contraseña..." : "Guardar Nueva Contraseña"}
+          {loading ? "Actualizando contraseña..." : "Guardar contraseña"}
         </button>
 
         <div style={{ textAlign: "center", marginTop: "8px" }}>
           <Link
             href="/login"
-            style={{ fontSize: "13px", color: "var(--text-secondary)", textDecoration: "none" }}
+            style={{ fontSize: "14px", color: "var(--text-secondary)", textDecoration: "none" }}
           >
             ← Cancelar e ir al acceso
           </Link>
@@ -237,13 +236,13 @@ export default function ResetPasswordForm() {
             width: "56px",
             height: "56px",
             borderRadius: "50%",
-            background: "rgba(59, 130, 246, 0.2)",
-            color: "var(--accent-primary)",
+            background: "var(--tinte-azul)",
+            color: "var(--enlace)",
             fontSize: "28px",
             marginBottom: "16px",
           }}
         >
-          ✉️
+          <Icono n="correo" />
         </div>
         <h2 style={{ fontSize: "20px", fontWeight: "700", marginBottom: "8px" }}>
           Revisa tu correo
@@ -251,7 +250,7 @@ export default function ResetPasswordForm() {
         <p style={{ color: "var(--text-secondary)", fontSize: "14px", lineHeight: "1.5", marginBottom: "20px" }}>
           {requestMsg}
         </p>
-        <p style={{ fontSize: "12px", color: "#94a3b8", marginBottom: "24px" }}>
+        <p style={{ fontSize: "14px", color: "var(--text-secondary)", marginBottom: "24px" }}>
           El enlace será válido durante 1 hora. Si no lo ves en tu bandeja de entrada, revisa tu carpeta de Spam.
         </p>
         <Link
@@ -264,7 +263,7 @@ export default function ResetPasswordForm() {
             textDecoration: "none",
           }}
         >
-          ← Volver a Iniciar Sesión
+          Volver a entrar
         </Link>
       </div>
     );
@@ -277,19 +276,19 @@ export default function ResetPasswordForm() {
           style={{
             padding: "10px 14px",
             borderRadius: "8px",
-            background: "rgba(239, 68, 68, 0.15)",
-            border: "1px solid rgba(239, 68, 68, 0.3)",
-            color: "#f87171",
-            fontSize: "13px",
+            background: "var(--tinte-mal)",
+            border: "1px solid var(--mal)",
+            color: "var(--mal)",
+            fontSize: "14px",
           }}
         >
-          ⚠️ {error}
+          {error}
         </div>
       )}
 
       <div>
-        <label style={{ display: "block", fontSize: "12px", fontWeight: "600", color: "var(--text-secondary)", marginBottom: "4px" }}>
-          Correo Electrónico de tu Cuenta
+        <label style={{ display: "block", fontSize: "14px", fontWeight: "600", color: "var(--text-secondary)", marginBottom: "4px" }}>
+          Tu correo
         </label>
         <input
           type="email"
@@ -303,10 +302,9 @@ export default function ResetPasswordForm() {
             padding: "10px 12px",
             borderRadius: "8px",
             border: "1px solid var(--surface-border)",
-            background: "rgba(255, 255, 255, 0.05)",
-            color: "#fff",
+            background: "var(--relleno)",
+            color: "var(--text-primary)",
             fontSize: "14px",
-            outline: "none",
           }}
         />
       </div>
@@ -322,17 +320,9 @@ export default function ResetPasswordForm() {
           marginTop: "6px",
         }}
       >
-        {loading ? "Enviando instrucciones..." : "Enviar Enlace de Recuperación"}
+        {loading ? "Enviando…" : "Enviar enlace"}
       </button>
 
-      <div style={{ textAlign: "center", marginTop: "8px" }}>
-        <Link
-          href="/login"
-          style={{ fontSize: "13px", color: "var(--text-secondary)", textDecoration: "none" }}
-        >
-          ← Volver a Iniciar Sesión
-        </Link>
-      </div>
     </form>
   );
 }

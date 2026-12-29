@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { addTeamMember, deleteTeamMember } from "@/lib/actions";
 import UpgradeModal from "./UpgradeModal";
+import Icono from "@/components/Icono";
+import Ventana from "@/components/Ventana";
 
 import { toast } from "./ToastProvider";
 
@@ -26,7 +28,7 @@ export default function TeamClient({ initialMembers }: TeamClientProps) {
       if (result.ok) {
         setIsOpen(false);
         form.reset();
-        toast("Colaborador añadido al equipo", "success");
+        toast("Persona añadida al equipo", "success");
       } else if (result.code === "TRIAL_EXPIRED") {
         setIsOpen(false);
         setUpgradeReason("Tu período de prueba de 14 días ha finalizado. Actualiza al Plan PRO para coordinar equipos y asignar cuadrillas.");
@@ -46,10 +48,10 @@ export default function TeamClient({ initialMembers }: TeamClientProps) {
   }
 
   async function handleDelete(memberId: string) {
-    if (!confirm("¿Seguro que deseas eliminar a este colaborador?")) return;
+    if (!confirm("¿Quitar a esta persona del equipo?")) return;
     try {
       await deleteTeamMember(memberId);
-      toast("Colaborador eliminado", "info");
+      toast("Persona eliminada", "info");
     } catch {
       toast("Error al eliminar", "error");
     }
@@ -57,158 +59,54 @@ export default function TeamClient({ initialMembers }: TeamClientProps) {
 
   return (
     <div>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "32px", flexWrap: "wrap", gap: "16px" }}>
-        <div>
-          <h1 style={{ fontSize: "28px", margin: "0 0 6px 0", letterSpacing: "-0.5px" }}>
-            Equipo y Cuadrillas de Obra
-          </h1>
-          <p className="text-secondary" style={{ margin: 0, fontSize: "15px" }}>
-            Coordina a tus arquitectos, jefes de obra, cuadrillas y subcontratistas en un solo lugar.
-          </p>
-        </div>
-        <button 
-          onClick={() => setIsOpen(true)}
-          className="btn-primary"
-          style={{ padding: "10px 20px", fontSize: "14px" }}
-        >
-          <span>+</span>
-          <span>Añadir Colaborador</span>
-        </button>
+      <div className="titulo-pag">
+        <div><h1>Equipo</h1><p>Tu gente y tus subcontratas, con el teléfono a mano.</p></div>
+        {initialMembers.length > 0 && <button type="button" onClick={() => setIsOpen(true)} className="btn-primary"><Icono n="mas" />Añadir persona</button>}
       </div>
 
       {initialMembers.length === 0 ? (
-        <div className="glass-panel" style={{ padding: "64px 32px", textAlign: "center" }}>
-          <div style={{ fontSize: "56px", marginBottom: "16px" }}>👥</div>
-          <h2 style={{ fontSize: "22px", margin: "0 0 10px 0" }}>Aún no has registrado colaboradores</h2>
-          <p className="text-secondary" style={{ maxWidth: "460px", margin: "0 auto 28px", fontSize: "15px" }}>
-            Registra jefes de obra, oficiales, arquitectos o empresas subcontratadas para asignar tareas y controlar asistencia.
-          </p>
-          <button 
-            onClick={() => setIsOpen(true)}
-            className="btn-primary"
-            style={{ padding: "12px 24px", margin: "0 auto" }}
-          >
-            + Añadir Primer Colaborador
-          </button>
+        <div className="glass-panel" style={{ padding: "48px 28px", textAlign: "center" }}>
+          <h2 style={{ margin: "0 0 8px", fontSize: "24px" }}>Aún no hay nadie en el equipo</h2>
+          <p className="text-secondary" style={{ maxWidth: "440px", margin: "0 auto 22px", lineHeight: 1.5 }}>Añade a encargados, oficiales o subcontratas para llamarles desde aquí.</p>
+          <button type="button" onClick={() => setIsOpen(true)} className="btn-primary"><Icono n="mas" />Añadir persona</button>
         </div>
       ) : (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))", gap: "20px" }}>
-          {initialMembers.map((m) => (
-            <div key={m.id} className="glass-panel" style={{ padding: "24px", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
-              <div>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "16px" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
-                    <div style={{
-                      width: "48px",
-                      height: "48px",
-                      borderRadius: "50%",
-                      background: "linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      fontSize: "20px",
-                      fontWeight: "700",
-                      color: "white"
-                    }}>
-                      {m.name.charAt(0).toUpperCase()}
-                    </div>
-                    <div>
-                      <h3 style={{ margin: "0 0 4px 0", fontSize: "17px", color: "#fff" }}>{m.name}</h3>
-                      <div style={{ fontSize: "13px", color: "var(--accent-primary)", fontWeight: "600" }}>
-                        {m.role}
-                      </div>
-                    </div>
-                  </div>
-                  <span style={{
-                    fontSize: "11px",
-                    fontWeight: "700",
-                    padding: "3px 8px",
-                    borderRadius: "6px",
-                    background: "rgba(16, 185, 129, 0.15)",
-                    color: "#10b981"
-                  }}>
-                    {m.status}
-                  </span>
-                </div>
-
-                <div style={{ display: "flex", flexDirection: "column", gap: "8px", fontSize: "13px", color: "var(--text-secondary)", marginBottom: "20px" }}>
-                  {m.company && (
-                    <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                      <span>🏢</span>
-                      <span>Empresa: <strong style={{ color: "#fff" }}>{m.company}</strong></span>
-                    </div>
-                  )}
-                  {m.phone && (
-                    <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                      <span>📞</span>
-                      <span>{m.phone}</span>
-                    </div>
-                  )}
-                  {m.email && (
-                    <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                      <span>✉️</span>
-                      <span>{m.email}</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div style={{ borderTop: "1px solid var(--surface-border)", paddingTop: "12px", display: "flex", justifyContent: "flex-end" }}>
-                <button 
-                  onClick={() => handleDelete(m.id)}
-                  style={{ color: "#f87171", fontSize: "12px", fontWeight: "600" }}
-                >
-                  Eliminar
-                </button>
-              </div>
-            </div>
-          ))}
+        <div className="glass-panel" style={{ padding: "22px" }}>
+          <ul className="lista-lineas">
+            {initialMembers.map((m) => (
+              <li key={m.id} className="miembro">
+                <span className="persona"><span className="avatar">{m.name.charAt(0).toUpperCase()}</span><span><b>{m.name}</b><br /><small>{[m.role, m.company].filter(Boolean).join(" · ")}</small></span></span>
+                <span className="contacto">
+                  {m.phone && <a className="btn-secondary" href={`tel:${m.phone.replace(/[^\d+]/g, "")}`}><Icono n="telefono" />{m.phone}</a>}
+                  {m.email && <a className="btn-secondary" href={`mailto:${m.email}`}><Icono n="correo" />Escribir</a>}
+                  <button type="button" className="icono-btn mal borrar" aria-label={`Eliminar a ${m.name}`} onClick={() => handleDelete(m.id)}><Icono n="borrar" /></button>
+                </span>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 
       {/* Modal Añadir Miembro */}
       {isOpen && (
-        <div style={{
-          position: "fixed",
-          inset: 0,
-          zIndex: 100,
-          background: "rgba(0, 0, 0, 0.7)",
-          backdropFilter: "blur(8px)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: "20px"
-        }}>
-          <div className="glass-panel slide-up" style={{
-            maxWidth: "500px",
-            width: "100%",
-            padding: "32px",
-            background: "#0f172a"
-          }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "24px" }}>
-              <h2 style={{ margin: 0, fontSize: "20px" }}>Añadir Colaborador al Equipo</h2>
-              <button onClick={() => setIsOpen(false)} style={{ color: "var(--text-secondary)", fontSize: "20px" }}>✕</button>
-            </div>
-
+        <Ventana titulo="Añadir persona" cerrar={() => setIsOpen(false)}>
             <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
               <div>
-                <label style={{ display: "block", fontSize: "13px", color: "var(--text-secondary)", marginBottom: "4px" }}>Nombre Completo *</label>
-                <input 
+                <label htmlFor="team-1" className="campo">Nombre *</label>
+                <input id="team-1" 
                   type="text" 
                   name="name" 
                   required 
-                  placeholder="Ej: Carlos Gómez"
-                  style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid var(--surface-border)", background: "rgba(255,255,255,0.05)", color: "#fff", outline: "none" }}
+                  placeholder="Ej.: Carlos Gómez"
                 />
               </div>
 
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "14px" }}>
                 <div>
-                  <label style={{ display: "block", fontSize: "13px", color: "var(--text-secondary)", marginBottom: "4px" }}>Rol en Obra *</label>
-                  <select 
+                  <label htmlFor="team-2" className="campo">Qué hace *</label>
+                  <select id="team-2" 
                     name="role"
                     defaultValue="Jefe de Obra"
-                    style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid var(--surface-border)", background: "rgba(0,0,0,0.3)", color: "#fff", outline: "none" }}
                   >
                     <option value="Arquitecto Director">Arquitecto Director</option>
                     <option value="Jefe de Obra">Jefe de Obra</option>
@@ -222,34 +120,31 @@ export default function TeamClient({ initialMembers }: TeamClientProps) {
                 </div>
 
                 <div>
-                  <label style={{ display: "block", fontSize: "13px", color: "var(--text-secondary)", marginBottom: "4px" }}>Empresa / Subcontrata</label>
-                  <input 
+                  <label htmlFor="team-3" className="campo">Empresa</label>
+                  <input id="team-3" 
                     type="text" 
                     name="company" 
-                    placeholder="Ej: Climatizaciones Sur"
-                    style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid var(--surface-border)", background: "rgba(255,255,255,0.05)", color: "#fff", outline: "none" }}
+                    placeholder="Ej.: Climatizaciones Sur"
                   />
                 </div>
               </div>
 
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "14px" }}>
                 <div>
-                  <label style={{ display: "block", fontSize: "13px", color: "var(--text-secondary)", marginBottom: "4px" }}>Teléfono</label>
-                  <input 
+                  <label htmlFor="team-4" className="campo">Teléfono</label>
+                  <input id="team-4" 
                     type="tel" 
                     name="phone" 
                     placeholder="+34 600 000 000"
-                    style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid var(--surface-border)", background: "rgba(255,255,255,0.05)", color: "#fff", outline: "none" }}
                   />
                 </div>
 
                 <div>
-                  <label style={{ display: "block", fontSize: "13px", color: "var(--text-secondary)", marginBottom: "4px" }}>Email</label>
-                  <input 
+                  <label htmlFor="team-5" className="campo">Correo</label>
+                  <input id="team-5" 
                     type="email" 
                     name="email" 
                     placeholder="carlos@empresa.com"
-                    style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid var(--surface-border)", background: "rgba(255,255,255,0.05)", color: "#fff", outline: "none" }}
                   />
                 </div>
               </div>
@@ -269,12 +164,11 @@ export default function TeamClient({ initialMembers }: TeamClientProps) {
                   className="btn-primary"
                   style={{ padding: "10px 24px" }}
                 >
-                  {loading ? "Guardando..." : "Guardar Colaborador"}
+                  {loading ? "Guardando..." : "Guardar"}
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </Ventana>
       )}
 
       <UpgradeModal 

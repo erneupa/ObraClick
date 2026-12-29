@@ -4,6 +4,8 @@ import { useState } from "react";
 import { updateProject } from "@/lib/actions";
 import UpgradeModal from "./UpgradeModal";
 import { toast } from "./ToastProvider";
+import Icono from "@/components/Icono";
+import Ventana from "@/components/Ventana";
 
 interface EditProjectModalProps {
   project: {
@@ -19,10 +21,10 @@ interface EditProjectModalProps {
 }
 
 const STATUS_OPTIONS = [
-  { value: "PLANIFICACION", label: "📋 Planificación" },
-  { value: "EN_EJECUCION", label: "⚙️ En Ejecución" },
-  { value: "PARALIZADA", label: "⏸️ Paralizada" },
-  { value: "FINALIZADA", label: "✅ Finalizada" },
+  { value: "PLANIFICACION", label: "Planificación" },
+  { value: "EN_EJECUCION", label: "En Ejecución" },
+  { value: "PARALIZADA", label: "Paralizada" },
+  { value: "FINALIZADA", label: "Finalizada" },
 ];
 
 export default function EditProjectModal({ project }: EditProjectModalProps) {
@@ -64,139 +66,97 @@ export default function EditProjectModal({ project }: EditProjectModalProps) {
       <button
         onClick={() => setIsOpen(true)}
         className="btn-secondary"
-        style={{ padding: "8px 16px", fontSize: "13px", gap: "6px" }}
+        style={{ padding: "8px 16px", fontSize: "14px", gap: "6px" }}
         title="Editar datos de la obra"
       >
-        ✏️ Editar Obra
+        Editar
       </button>
 
       {isOpen && (
-        <div style={{
-          position: "fixed",
-          inset: 0,
-          zIndex: 200,
-          background: "rgba(0, 0, 0, 0.75)",
-          backdropFilter: "blur(8px)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: "20px",
-          overflowY: "auto",
-        }}>
-          <div className="glass-panel slide-up" style={{
-            maxWidth: "560px",
-            width: "100%",
-            maxHeight: "90vh",
-            overflowY: "auto",
-            padding: "24px 20px",
-            background: "#0f172a",
-            position: "relative",
-          }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "24px" }}>
-              <div>
-                <h2 style={{ margin: "0 0 4px 0", fontSize: "22px" }}>✏️ Editar Obra</h2>
-                <p className="text-secondary" style={{ margin: 0, fontSize: "14px" }}>
-                  Modifica los datos del proyecto
-                </p>
-              </div>
-              <button
-                onClick={() => setIsOpen(false)}
-                style={{ color: "var(--text-secondary)", fontSize: "24px", lineHeight: 1 }}
-              >
-                ✕
-              </button>
-            </div>
-
+        <Ventana titulo="Editar" cerrar={() => setIsOpen(false)}>
             <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
               <div>
-                <label style={{ display: "block", fontSize: "13px", color: "var(--text-secondary)", marginBottom: "6px", fontWeight: "600" }}>
+                <label htmlFor="edit-1" className="campo">
                   Nombre de la Obra *
                 </label>
-                <input
+                <input id="edit-1"
                   type="text"
                   name="name"
                   required
                   defaultValue={project.name}
-                  style={{ width: "100%", padding: "10px 14px", borderRadius: "8px", border: "1px solid var(--surface-border)", background: "rgba(255,255,255,0.05)", color: "#fff", fontSize: "15px", outline: "none" }}
                 />
               </div>
 
               <div>
-                <label style={{ display: "block", fontSize: "13px", color: "var(--text-secondary)", marginBottom: "6px", fontWeight: "600" }}>
+                <label htmlFor="edit-2" className="campo">
                   Descripción
                 </label>
-                <textarea
+                <textarea id="edit-2"
                   name="description"
                   defaultValue={project.description || ""}
                   rows={3}
-                  style={{ width: "100%", padding: "10px 14px", borderRadius: "8px", border: "1px solid var(--surface-border)", background: "rgba(255,255,255,0.05)", color: "#fff", fontSize: "14px", outline: "none", resize: "vertical" }}
                 />
               </div>
 
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "14px" }}>
                 <div>
-                  <label style={{ display: "block", fontSize: "13px", color: "var(--text-secondary)", marginBottom: "6px", fontWeight: "600" }}>
-                    📍 Localización
+                  <label htmlFor="edit-3" className="campo">
+                    Localización
                   </label>
-                  <input
+                  <input id="edit-3"
                     type="text"
                     name="location"
                     defaultValue={project.location || ""}
                     placeholder="Calle, ciudad..."
-                    style={{ width: "100%", padding: "10px 14px", borderRadius: "8px", border: "1px solid var(--surface-border)", background: "rgba(255,255,255,0.05)", color: "#fff", fontSize: "14px", outline: "none" }}
                   />
                 </div>
 
                 <div>
-                  <label style={{ display: "block", fontSize: "13px", color: "var(--text-secondary)", marginBottom: "6px", fontWeight: "600" }}>
-                    👤 Cliente / Promotor
+                  <label htmlFor="edit-4" className="campo">
+                    Cliente / Promotor
                   </label>
-                  <input
+                  <input id="edit-4"
                     type="text"
                     name="clientName"
                     defaultValue={project.clientName || ""}
                     placeholder="Nombre del cliente"
-                    style={{ width: "100%", padding: "10px 14px", borderRadius: "8px", border: "1px solid var(--surface-border)", background: "rgba(255,255,255,0.05)", color: "#fff", fontSize: "14px", outline: "none" }}
                   />
                 </div>
               </div>
 
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "14px" }}>
                 <div>
-                  <label style={{ display: "block", fontSize: "13px", color: "var(--text-secondary)", marginBottom: "6px", fontWeight: "600" }}>
-                    💰 Presupuesto (€)
+                  <label htmlFor="edit-5" className="campo">
+                    Presupuesto (€)
                   </label>
-                  <input
+                  <input id="edit-5"
                     type="number"
                     name="budget"
                     defaultValue={project.budget}
                     min="0"
                     step="100"
-                    style={{ width: "100%", padding: "10px 14px", borderRadius: "8px", border: "1px solid var(--surface-border)", background: "rgba(255,255,255,0.05)", color: "#fff", fontSize: "14px", outline: "none" }}
                   />
                 </div>
 
                 <div>
-                  <label style={{ display: "block", fontSize: "13px", color: "var(--text-secondary)", marginBottom: "6px", fontWeight: "600" }}>
-                    📅 Fecha de Entrega
+                  <label htmlFor="edit-6" className="campo">
+                    Fecha de Entrega
                   </label>
-                  <input
+                  <input id="edit-6"
                     type="date"
                     name="endDate"
                     defaultValue={endDateValue}
-                    style={{ width: "100%", padding: "10px 14px", borderRadius: "8px", border: "1px solid var(--surface-border)", background: "rgba(255,255,255,0.05)", color: "#fff", fontSize: "14px", outline: "none", colorScheme: "dark" }}
                   />
                 </div>
               </div>
 
               <div>
-                <label style={{ display: "block", fontSize: "13px", color: "var(--text-secondary)", marginBottom: "6px", fontWeight: "600" }}>
-                  🔄 Estado de la Obra
+                <label htmlFor="edit-7" className="campo">
+                  Estado de la Obra
                 </label>
-                <select
+                <select id="edit-7"
                   name="status"
                   defaultValue={project.status}
-                  style={{ width: "100%", padding: "10px 14px", borderRadius: "8px", border: "1px solid var(--surface-border)", background: "rgba(0,0,0,0.4)", color: "#fff", fontSize: "14px", outline: "none" }}
                 >
                   {STATUS_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -219,12 +179,11 @@ export default function EditProjectModal({ project }: EditProjectModalProps) {
                   className="btn-primary"
                   style={{ padding: "10px 24px", fontSize: "14px" }}
                 >
-                  {loading ? "Guardando..." : "💾 Guardar Cambios"}
+                  {loading ? "Guardando..." : "Guardar cambios"}
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </Ventana>
       )}
 
       {showUpgradeModal && (

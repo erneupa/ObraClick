@@ -161,7 +161,7 @@ const jsonLdSoftwareApp = {
   featureList: [
     "Diario de obra digital con foto y firma",
     "Control de presupuestos y desviaciones en tiempo real",
-    "Cronograma de hitos y planificación Gantt",
+    "Hitos de la obra",
     "Registro y asignación de incidencias",
     "Certificaciones en PDF",
   ],
@@ -173,8 +173,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es" className={`${geistSans.variable} ${geistMono.variable}`}>
+    <html lang="es" className={`${geistSans.variable} ${geistMono.variable}`} suppressHydrationWarning>
       <head>
+        {/* Aplica el tema guardado antes de pintar, también en las páginas sin botón de tema */}
+        <script dangerouslySetInnerHTML={{ __html: `try{if((localStorage.getItem("certiobra-theme")||localStorage.getItem("obraclick-theme"))==="light")document.documentElement.dataset.theme="light"}catch(e){}` }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{

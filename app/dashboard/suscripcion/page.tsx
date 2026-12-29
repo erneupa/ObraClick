@@ -34,8 +34,6 @@ export default async function SubscriptionPage() {
     <SubscriptionClient
       currentPlan={plan}
       trialEndsAt={trialEndsAt}
-      userEmail={session.user.email}
-      userName={dbUser?.name || session.user.name || "Usuario"}
       projectCount={projectCount}
       teamCount={teamCount}
     />

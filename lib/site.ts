@@ -15,3 +15,6 @@ export function getSiteUrl(): string {
     "https://certiobra.es";
   return raw.trim().replace(/\/+$/, "");
 }
+
+/** Correo público de contacto. */
+export const CONTACTO = "contacto@certiobra.es";

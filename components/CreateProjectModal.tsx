@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { createProject } from "@/lib/actions";
 import UpgradeModal from "./UpgradeModal";
+import Icono from "@/components/Icono";
+import Ventana from "@/components/Ventana";
 
 import { toast } from "./ToastProvider";
 
@@ -47,200 +49,95 @@ export default function CreateProjectModal() {
         style={{ padding: "10px 20px", fontSize: "14px" }}
       >
         <span>+</span>
-        <span>Nueva Obra</span>
+        <span>Nueva obra</span>
       </button>
 
       {isOpen && (
-        <div style={{
-          position: "fixed",
-          inset: 0,
-          zIndex: 100,
-          background: "rgba(0, 0, 0, 0.7)",
-          backdropFilter: "blur(8px)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: "20px"
-        }}>
-          <div className="glass-panel slide-up" style={{
-            maxWidth: "540px",
-            width: "100%",
-            maxHeight: "90vh",
-            overflowY: "auto",
-            padding: "24px 20px",
-            background: "#0f172a",
-            position: "relative"
-          }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "24px" }}>
-              <div>
-                <h2 style={{ margin: "0 0 4px 0", fontSize: "22px" }}>Crear Nueva Obra</h2>
-                <p className="text-secondary" style={{ margin: 0, fontSize: "14px" }}>
-                  Define los parámetros y el presupuesto de tu proyecto
-                </p>
-              </div>
-              <button 
-                onClick={() => setIsOpen(false)}
-                style={{ color: "var(--text-secondary)", fontSize: "24px", lineHeight: 1 }}
-              >
-                ✕
-              </button>
-            </div>
-
+        <Ventana titulo="Nueva obra" cerrar={() => setIsOpen(false)}>
             <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
               <div>
-                <label style={{ display: "block", fontSize: "13px", fontWeight: "600", marginBottom: "6px", color: "var(--text-secondary)" }}>
-                  Nombre del Proyecto *
+                <label htmlFor="crea-1" className="campo">
+                  Nombre de la obra *
                 </label>
-                <input 
+                <input id="crea-1" 
                   type="text" 
                   name="name" 
                   required 
-                  placeholder="Ej: Residencial Los Álamos - Bloque A"
-                  style={{
-                    width: "100%",
-                    padding: "10px 14px",
-                    borderRadius: "8px",
-                    border: "1px solid var(--surface-border)",
-                    background: "rgba(255,255,255,0.05)",
-                    color: "#fff",
-                    fontSize: "14px",
-                    outline: "none"
-                  }}
+                  placeholder="Ej.: Reforma calle Mayor 12"
                 />
               </div>
 
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
                 <div>
-                  <label style={{ display: "block", fontSize: "13px", fontWeight: "600", marginBottom: "6px", color: "var(--text-secondary)" }}>
-                    Cliente o Promotora
+                  <label htmlFor="crea-2" className="campo">
+                    Cliente
                   </label>
-                  <input 
+                  <input id="crea-2" 
                     type="text" 
                     name="clientName" 
-                    placeholder="Ej: Grupo Promotor Sur"
-                    style={{
-                      width: "100%",
-                      padding: "10px 14px",
-                      borderRadius: "8px",
-                      border: "1px solid var(--surface-border)",
-                      background: "rgba(255,255,255,0.05)",
-                      color: "#fff",
-                      fontSize: "14px",
-                      outline: "none"
-                    }}
+                    placeholder="Ej.: Familia García"
                   />
                 </div>
 
                 <div>
-                  <label style={{ display: "block", fontSize: "13px", fontWeight: "600", marginBottom: "6px", color: "var(--text-secondary)" }}>
-                    Presupuesto Previsto (€)
+                  <label htmlFor="crea-3" className="campo">
+                    Presupuesto (€)
                   </label>
-                  <input 
+                  <input id="crea-3" 
                     type="number" 
                     name="budget" 
-                    placeholder="Ej: 350000"
+                    placeholder="Ej.: 350000"
                     step="0.01"
-                    style={{
-                      width: "100%",
-                      padding: "10px 14px",
-                      borderRadius: "8px",
-                      border: "1px solid var(--surface-border)",
-                      background: "rgba(255,255,255,0.05)",
-                      color: "#fff",
-                      fontSize: "14px",
-                      outline: "none"
-                    }}
                   />
                 </div>
               </div>
 
               <div>
-                <label style={{ display: "block", fontSize: "13px", fontWeight: "600", marginBottom: "6px", color: "var(--text-secondary)" }}>
-                  Ubicación / Dirección de Obra
+                <label htmlFor="crea-4" className="campo">
+                  Dirección
                 </label>
-                <input 
+                <input id="crea-4" 
                   type="text" 
                   name="location" 
-                  placeholder="Ej: Calle Gran Vía 54, Madrid"
-                  style={{
-                    width: "100%",
-                    padding: "10px 14px",
-                    borderRadius: "8px",
-                    border: "1px solid var(--surface-border)",
-                    background: "rgba(255,255,255,0.05)",
-                    color: "#fff",
-                    fontSize: "14px",
-                    outline: "none"
-                  }}
+                  placeholder="Ej.: Calle Gran Vía 54, Madrid"
                 />
               </div>
 
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
                 <div>
-                  <label style={{ display: "block", fontSize: "13px", fontWeight: "600", marginBottom: "6px", color: "var(--text-secondary)" }}>
-                    Estado Inicial
+                  <label htmlFor="crea-5" className="campo">
+                    Estado
                   </label>
-                  <select 
+                  <select id="crea-5" 
                     name="status"
                     defaultValue="EN_EJECUCION"
-                    style={{
-                      width: "100%",
-                      padding: "10px 14px",
-                      borderRadius: "8px",
-                      border: "1px solid var(--surface-border)",
-                      background: "rgba(0,0,0,0.3)",
-                      color: "#fff",
-                      fontSize: "14px",
-                      outline: "none"
-                    }}
                   >
-                    <option value="PLANIFICACION">En Planificación</option>
-                    <option value="EN_EJECUCION">En Ejecución Activa</option>
-                    <option value="PARALIZADA">Paralizada temporalmente</option>
-                    <option value="FINALIZADA">Finalizada / Entregada</option>
+                    <option value="PLANIFICACION">En planificación</option>
+                    <option value="EN_EJECUCION">En ejecución</option>
+                    <option value="PARALIZADA">Paralizada</option>
+                    <option value="FINALIZADA">Finalizada</option>
                   </select>
                 </div>
 
                 <div>
-                  <label style={{ display: "block", fontSize: "13px", fontWeight: "600", marginBottom: "6px", color: "var(--text-secondary)" }}>
-                    Fecha Estimada Entrega
+                  <label htmlFor="crea-6" className="campo">
+                    Entrega prevista
                   </label>
-                  <input 
+                  <input id="crea-6" 
                     type="date" 
                     name="endDate"
-                    style={{
-                      width: "100%",
-                      padding: "10px 14px",
-                      borderRadius: "8px",
-                      border: "1px solid var(--surface-border)",
-                      background: "rgba(255,255,255,0.05)",
-                      color: "#fff",
-                      fontSize: "14px",
-                      outline: "none"
-                    }}
                   />
                 </div>
               </div>
 
               <div>
-                <label style={{ display: "block", fontSize: "13px", fontWeight: "600", marginBottom: "6px", color: "var(--text-secondary)" }}>
-                  Descripción / Observaciones
+                <label htmlFor="crea-7" className="campo">
+                  Notas
                 </label>
-                <textarea 
+                <textarea id="crea-7" 
                   name="description" 
                   rows={3}
-                  placeholder="Detalles técnicos, alcance, requisitos especiales..."
-                  style={{
-                    width: "100%",
-                    padding: "10px 14px",
-                    borderRadius: "8px",
-                    border: "1px solid var(--surface-border)",
-                    background: "rgba(255,255,255,0.05)",
-                    color: "#fff",
-                    fontSize: "14px",
-                    outline: "none",
-                    resize: "none"
-                  }}
+                  placeholder="Qué hay que hacer"
                 />
               </div>
 
@@ -259,12 +156,11 @@ export default function CreateProjectModal() {
                   className="btn-primary"
                   style={{ padding: "10px 24px" }}
                 >
-                  {loading ? "Creando..." : "Crear Proyecto"}
+                  {loading ? "Creando..." : "Crear obra"}
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </Ventana>
       )}
 
       <UpgradeModal 

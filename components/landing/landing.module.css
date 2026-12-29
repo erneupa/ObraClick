@@ -49,3 +49,4 @@
 @media(max-width:820px){.heroRej,.mosaico,.empezar ol,.planes,.dos,.calc{grid-template-columns:minmax(0,1fr)}.heroTxt{padding-bottom:12px}.heroTxt>p{font-size:18px;margin:16px 0 22px}.pieCols{grid-template-columns:1fr 1fr}.edificio{width:calc(100% + 24px);margin-left:-12px}.rotulo text{font-size:21px}.calc{gap:26px}}
 @media(max-width:420px){.botonPeq{padding:0 9px;font-size:14px}.web .cabFila{gap:6px;padding:10px 12px}.cabFin{gap:6px}.marca{font-size:18px;gap:7px}.hero .botones>*{width:100%}.con span{right:10px}.web .con input{padding-right:52px}}
 @media(prefers-reduced-motion:reduce){.carga{animation:none}}
+.lado rect[fill="#1747e0"]{fill:#0b1c5c}

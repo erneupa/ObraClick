@@ -1,5 +1,6 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import { ESTADOS, euros, fecha } from "./formato";
 
 interface ProjectPDFData {
   id: string;
@@ -12,681 +13,10 @@ interface ProjectPDFData {
   status: string;
   startDate?: string | Date | null;
   endDate?: string | Date | null;
-  milestones?: Array<{
-    id: string;
-    title: string;
-    completed: boolean;
-    description?: string | null;
-  }>;
-  expenses?: Array<{
-    id: string;
-    concept: string;
-    category: string;
-    supplier?: string | null;
-    amount: number;
-    status: string;
-  }>;
-  incidents?: Array<{
-    id: string;
-    title: string;
-    priority: string;
-    status: string;
-    assignedTo?: string | null;
-  }>;
-  dailyReports?: Array<{
-    id: string;
-    title: string;
-    createdAt: string | Date;
-    weather?: string | null;
-    workersCount: number;
-    notes: string;
-  }>;
-}
-
-export function exportProjectCertificationPDF(project: ProjectPDFData, isPro: boolean = false) {
-  const doc = new jsPDF({
-    orientation: "portrait",
-    unit: "mm",
-    format: "a4",
-  });
-
-  const pageWidth = doc.internal.pageSize.getWidth();
-  const pageHeight = doc.internal.pageSize.getHeight();
-  const today = new Date().toLocaleDateString("es-ES", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-
-  // ================= 1. HEADER & BRANDING =================
-  // Top Banner
-  doc.setFillColor(15, 23, 42); // Dark slate
-  doc.rect(0, 0, pageWidth, 35, "F");
-
-  // Accent Line
-  doc.setFillColor(59, 130, 246); // Primary blue
-  doc.rect(0, 35, pageWidth, 2.5, "F");
-
-  // Logo / Title
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(20);
-  doc.setTextColor(255, 255, 255);
-  doc.text("CertiObra", 15, 18);
-
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(10);
-  doc.setTextColor(148, 163, 184);
-  doc.text("Plataforma de Control & Certificación de Obras", 15, 26);
-
-  // Document Type Header (Right aligned)
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(11);
-  doc.setTextColor(255, 255, 255);
-  doc.text(isPro ? "INFORME OFICIAL DE CERTIFICACIÓN" : "COPIA DE PRUEBA (VERSIÓN FREE)", pageWidth - 15, 18, { align: "right" });
-
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
-  doc.setTextColor(148, 163, 184);
-  doc.text(`Fecha de emisión: ${today}`, pageWidth - 15, 25, { align: "right" });
-  doc.text(`Expediente Ref: #${project.id.slice(-8).toUpperCase()}`, pageWidth - 15, 30, { align: "right" });
-
-  // ================= 2. PROJECT OVERVIEW CARD =================
-  let currentY = 48;
-
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(14);
-  doc.setTextColor(15, 23, 42);
-  doc.text(project.name, 15, currentY);
-
-  currentY += 6;
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(10);
-  doc.setTextColor(71, 85, 105);
-  const locationText = project.location ? `Ubicación: ${project.location}` : "Ubicación: No especificada";
-  const clientText = project.clientName ? ` · Promotor / Cliente: ${project.clientName}` : "";
-  doc.text(`${locationText}${clientText}`, 15, currentY);
-
-  currentY += 10;
-
-  // Key Financial & Physical Metrics Table
-  const remaining = Math.max(0, project.budget - project.spent);
-  const statusLabels: Record<string, string> = {
-    EN_EJECUCION: "EN EJECUCIÓN",
-    PLANIFICACION: "PLANIFICACIÓN",
-    PARALIZADA: "PARALIZADA",
-    FINALIZADA: "FINALIZADA",
-  };
-
-  autoTable(doc, {
-    startY: currentY,
-    head: [["Estado Técnico", "Avance Global", "Presupuesto Previsto", "Gasto Certificado", "Saldo Disponible"]],
-    body: [
-      [
-        statusLabels[project.status] || project.status,
-        `${project.progress}%`,
-        `${project.budget.toLocaleString("es-ES", { minimumFractionDigits: 2 })} €`,
-        `${project.spent.toLocaleString("es-ES", { minimumFractionDigits: 2 })} €`,
-        `${remaining.toLocaleString("es-ES", { minimumFractionDigits: 2 })} €`,
-      ],
-    ],
-    theme: "grid",
-    headStyles: {
-      fillColor: [30, 41, 59],
-      textColor: [255, 255, 255],
-      fontSize: 9,
-      fontStyle: "bold",
-      halign: "center",
-    },
-    bodyStyles: {
-      fontSize: 9,
-      textColor: [15, 23, 42],
-      halign: "center",
-      fontStyle: "bold",
-    },
-    margin: { left: 15, right: 15 },
-  });
-
-  currentY = (doc as any).lastAutoTable.finalY + 12;
-
-  // ================= 3. HITOS CONSTRUCTIVOS / CAPÍTULOS =================
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(11);
-  doc.setTextColor(15, 23, 42);
-  doc.text("1. ESTADO DE CAPÍTULOS E HITOS DE OBRA", 15, currentY);
-  currentY += 4;
-
-  const milestonesData = (project.milestones || []).map((m, index) => [
-    `${index + 1}. ${m.title}`,
-    m.completed ? "CERTIFICADO ✓" : "EN EJECUCIÓN / PENDIENTE",
-    m.description || "-",
-  ]);
-
-  autoTable(doc, {
-    startY: currentY,
-    head: [["Hito / Unidad de Obra", "Estado de Certificación", "Observaciones Técnicas"]],
-    body: milestonesData.length > 0 ? milestonesData : [["Sin hitos registrados", "-", "-"]],
-    theme: "striped",
-    headStyles: {
-      fillColor: [59, 130, 246],
-      textColor: [255, 255, 255],
-      fontSize: 8.5,
-      fontStyle: "bold",
-    },
-    bodyStyles: {
-      fontSize: 8.5,
-      textColor: [51, 65, 85],
-    },
-    columnStyles: {
-      0: { cellWidth: 80, fontStyle: "bold" },
-      1: { cellWidth: 45, halign: "center" },
-      2: { cellWidth: 55 },
-    },
-    margin: { left: 15, right: 15 },
-  });
-
-  currentY = (doc as any).lastAutoTable.finalY + 12;
-
-  // ================= 4. GASTOS Y PARTIDAS ECONÓMICAS =================
-  if (currentY > pageHeight - 60) {
-    doc.addPage();
-    currentY = 25;
-  }
-
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(11);
-  doc.setTextColor(15, 23, 42);
-  doc.text("2. RESUMEN DE GASTOS Y COMPRAS IMPUTADAS", 15, currentY);
-  currentY += 4;
-
-  const expensesData = (project.expenses || []).slice(0, 15).map((e) => [
-    e.concept,
-    e.category,
-    e.supplier || "-",
-    e.status,
-    `${e.amount.toLocaleString("es-ES", { minimumFractionDigits: 2 })} €`,
-  ]);
-
-  autoTable(doc, {
-    startY: currentY,
-    head: [["Concepto / Partida", "Categoría", "Proveedor / Subcontrata", "Estado", "Importe"]],
-    body: expensesData.length > 0 ? expensesData : [["Sin gastos imputados", "-", "-", "-", "0,00 €"]],
-    theme: "striped",
-    headStyles: {
-      fillColor: [71, 85, 105],
-      textColor: [255, 255, 255],
-      fontSize: 8.5,
-      fontStyle: "bold",
-    },
-    bodyStyles: {
-      fontSize: 8.5,
-      textColor: [51, 65, 85],
-    },
-    columnStyles: {
-      4: { halign: "right", fontStyle: "bold" },
-    },
-    margin: { left: 15, right: 15 },
-  });
-
-  currentY = (doc as any).lastAutoTable.finalY + 16;
-
-  // ================= 5. FIRMAS Y VALIDEZ =================
-  if (currentY > pageHeight - 50) {
-    doc.addPage();
-    currentY = 25;
-  }
-
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(8);
-  doc.setTextColor(100, 116, 139);
-  doc.text(
-    "El presente documento certifica los avances físicos y financieros registrados digitalmente a pie de obra mediante CertiObra.",
-    15,
-    currentY
-  );
-  currentY += 15;
-
-  // Signatures boxes
-  const boxWidth = 80;
-  // Box 1: Dirección Facultativa
-  doc.setDrawColor(203, 213, 225);
-  doc.line(20, currentY, 20 + boxWidth, currentY);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(9);
-  doc.setTextColor(30, 41, 59);
-  doc.text("Firma: Dirección Facultativa / Arquitecto", 20, currentY + 5);
-
-  // Box 2: Jefe de Obra / Constructora
-  doc.line(pageWidth - 20 - boxWidth, currentY, pageWidth - 20, currentY);
-  doc.text("Firma: Jefe de Obra / Constructora", pageWidth - 20 - boxWidth, currentY + 5);
-
-  // Footer & Watermark on each page
-  const totalPages = doc.getNumberOfPages();
-  for (let i = 1; i <= totalPages; i++) {
-    doc.setPage(i);
-
-    // CERROJO 1: MARCA DE AGUA DISUASORIA EN PLAN GRATUITO
-    if (!isPro) {
-      // Top warning banner
-      doc.setFillColor(254, 242, 242);
-      doc.rect(0, 0, pageWidth, 6, "F");
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(7);
-      doc.setTextColor(220, 38, 38);
-      doc.text(
-        "⚠️ COPIA DE PRUEBA NO CERTIFICADA · CONTRATE EL PLAN PRO EN CERTIOBRA.COM PARA VALIDEZ LEGAL Y SIN MARCAS",
-        pageWidth / 2,
-        4.2,
-        { align: "center" }
-      );
-
-      // Large diagonal watermark
-      doc.saveGraphicsState();
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(24);
-      doc.setTextColor(239, 68, 68);
-      doc.text("VERSIÓN DE PRUEBA GRATUITA", pageWidth / 2, pageHeight / 2 - 15, {
-        align: "center",
-        angle: 45,
-      });
-      doc.setFontSize(13);
-      doc.setTextColor(160, 160, 160);
-      doc.text("NO VÁLIDO PARA CERTIFICACIÓN OFICIAL NI BANCARIA", pageWidth / 2, pageHeight / 2 + 5, {
-        align: "center",
-        angle: 45,
-      });
-      doc.text("CERTIOBRA.COM — CONTRATE PLAN PRO PARA RETIRAR MARCA", pageWidth / 2, pageHeight / 2 + 20, {
-        align: "center",
-        angle: 45,
-      });
-      doc.restoreGraphicsState();
-    }
-
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(8);
-    doc.setTextColor(148, 163, 184);
-    doc.text(
-      `CertiObra · Certificación de Obra · Página ${i} de ${totalPages}`,
-      pageWidth / 2,
-      pageHeight - 8,
-      { align: "center" }
-    );
-  }
-
-  // Trigger Save
-  const cleanName = project.name.replace(/[^a-zA-Z0-9_-]/g, "_");
-  doc.save(`Certificacion_Obra_${cleanName}.pdf`);
-}
-
-export function exportProjectFullReportPDF(project: ProjectPDFData, isPro: boolean = false) {
-  const doc = new jsPDF({
-    orientation: "portrait",
-    unit: "mm",
-    format: "a4",
-  });
-
-  const pageWidth = doc.internal.pageSize.getWidth();
-  const pageHeight = doc.internal.pageSize.getHeight();
-  const today = new Date().toLocaleDateString("es-ES", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-
-  // ================= 1. HEADER & BRANDING =================
-  doc.setFillColor(15, 23, 42); // Dark slate
-  doc.rect(0, 0, pageWidth, 36, "F");
-
-  doc.setFillColor(59, 130, 246); // Primary blue stripe
-  doc.rect(0, 36, pageWidth, 2.5, "F");
-
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(20);
-  doc.setTextColor(255, 255, 255);
-  doc.text("CertiObra", 15, 18);
-
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(10);
-  doc.setTextColor(148, 163, 184);
-  doc.text("Plataforma de Control & Gestión Integral de Obras", 15, 26);
-
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(11);
-  doc.setTextColor(255, 255, 255);
-  doc.text(
-    isPro ? "INFORME TÉCNICO Y EJECUTIVO DE OBRA" : "INFORME DE OBRA (VERSIÓN FREE)",
-    pageWidth - 15,
-    18,
-    { align: "right" }
-  );
-
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
-  doc.setTextColor(148, 163, 184);
-  doc.text(`Fecha de emisión: ${today}`, pageWidth - 15, 25, { align: "right" });
-  doc.text(`Expediente Ref: #${project.id.slice(-8).toUpperCase()}`, pageWidth - 15, 30, { align: "right" });
-
-  let currentY = 48;
-
-  // ================= 2. PROJECT OVERVIEW CARD =================
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(15);
-  doc.setTextColor(15, 23, 42);
-  doc.text(project.name, 15, currentY);
-
-  currentY += 6;
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9.5);
-  doc.setTextColor(71, 85, 105);
-  const locationText = project.location ? `Ubicación: ${project.location}` : "Ubicación: Sin especificar";
-  const clientText = project.clientName ? ` · Promotor: ${project.clientName}` : "";
-  doc.text(`${locationText}${clientText}`, 15, currentY);
-
-  currentY += 9;
-
-  // Key Metrics Table
-  const remaining = Math.max(0, project.budget - project.spent);
-  const completedMilestones = (project.milestones || []).filter((m) => m.completed).length;
-  const totalMilestones = (project.milestones || []).length;
-  const openIncidents = (project.incidents || []).filter((i) => i.status !== "RESUELTA").length;
-
-  const statusLabels: Record<string, string> = {
-    EN_EJECUCION: "EN EJECUCIÓN",
-    PLANIFICACION: "PLANIFICACIÓN",
-    PARALIZADA: "PARALIZADA",
-    FINALIZADA: "FINALIZADA",
-  };
-
-  autoTable(doc, {
-    startY: currentY,
-    head: [["Estado", "Avance Global", "Presupuesto", "Gasto Imputado", "Saldo Restante", "Hitos Aprobados", "Incidencias Activas"]],
-    body: [
-      [
-        statusLabels[project.status] || project.status,
-        `${project.progress}%`,
-        `${project.budget.toLocaleString("es-ES", { minimumFractionDigits: 2 })} €`,
-        `${project.spent.toLocaleString("es-ES", { minimumFractionDigits: 2 })} €`,
-        `${remaining.toLocaleString("es-ES", { minimumFractionDigits: 2 })} €`,
-        `${completedMilestones} / ${totalMilestones}`,
-        `${openIncidents}`,
-      ],
-    ],
-    theme: "grid",
-    headStyles: {
-      fillColor: [30, 41, 59],
-      textColor: [255, 255, 255],
-      fontSize: 8,
-      fontStyle: "bold",
-      halign: "center",
-    },
-    bodyStyles: {
-      fontSize: 8.5,
-      textColor: [15, 23, 42],
-      halign: "center",
-      fontStyle: "bold",
-    },
-    margin: { left: 15, right: 15 },
-  });
-
-  currentY = (doc as any).lastAutoTable.finalY + 12;
-
-  // ================= 3. HITOS CONSTRUCTIVOS / CRONOGRAMA =================
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(11);
-  doc.setTextColor(15, 23, 42);
-  doc.text("1. FASES CONSTRUCTIVAS E HITOS DE CONTROL", 15, currentY);
-  currentY += 4;
-
-  const milestonesData = (project.milestones || []).map((m, index) => [
-    `${index + 1}. ${m.title}`,
-    m.completed ? "COMPLETADO ✓" : "EN CURSO / PENDIENTE",
-    m.description || "Sin observaciones adicionales",
-  ]);
-
-  autoTable(doc, {
-    startY: currentY,
-    head: [["Capítulo / Hito", "Estado", "Observaciones"]],
-    body: milestonesData.length > 0 ? milestonesData : [["Sin hitos registrados", "-", "-"]],
-    theme: "striped",
-    headStyles: {
-      fillColor: [59, 130, 246],
-      textColor: [255, 255, 255],
-      fontSize: 8,
-      fontStyle: "bold",
-    },
-    bodyStyles: {
-      fontSize: 8,
-      textColor: [51, 65, 85],
-    },
-    columnStyles: {
-      0: { cellWidth: 70, fontStyle: "bold" },
-      1: { cellWidth: 45, halign: "center" },
-      2: { cellWidth: 65 },
-    },
-    margin: { left: 15, right: 15 },
-  });
-
-  currentY = (doc as any).lastAutoTable.finalY + 12;
-
-  // ================= 4. LIBRO DE ÓRDENES / PARTES DIARIOS =================
-  if (currentY > pageHeight - 60) {
-    doc.addPage();
-    currentY = 25;
-  }
-
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(11);
-  doc.setTextColor(15, 23, 42);
-  doc.text("2. LIBRO DE ÓRDENES Y PARTES DIARIOS DE OBRA", 15, currentY);
-  currentY += 4;
-
-  const reportsData = (project.dailyReports || []).map((r) => [
-    new Date(r.createdAt).toLocaleDateString("es-ES"),
-    r.title,
-    r.weather || "Soleado",
-    `${r.workersCount} pers.`,
-    r.notes,
-  ]);
-
-  autoTable(doc, {
-    startY: currentY,
-    head: [["Fecha", "Resumen de Jornada", "Clima", "Personal", "Descripción de Trabajos"]],
-    body: reportsData.length > 0 ? reportsData : [["-", "Sin partes diarios registrados", "-", "-", "-"]],
-    theme: "striped",
-    headStyles: {
-      fillColor: [16, 185, 129],
-      textColor: [255, 255, 255],
-      fontSize: 8,
-      fontStyle: "bold",
-    },
-    bodyStyles: {
-      fontSize: 7.5,
-      textColor: [51, 65, 85],
-    },
-    columnStyles: {
-      0: { cellWidth: 22, halign: "center" },
-      1: { cellWidth: 45, fontStyle: "bold" },
-      2: { cellWidth: 22, halign: "center" },
-      3: { cellWidth: 20, halign: "center" },
-      4: { cellWidth: 71 },
-    },
-    margin: { left: 15, right: 15 },
-  });
-
-  currentY = (doc as any).lastAutoTable.finalY + 12;
-
-  // ================= 5. INCIDENCIAS DE OBRA =================
-  if (currentY > pageHeight - 60) {
-    doc.addPage();
-    currentY = 25;
-  }
-
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(11);
-  doc.setTextColor(15, 23, 42);
-  doc.text("3. REGISTRO DE INCIDENCIAS TÉCNICAS Y SEGURIDAD", 15, currentY);
-  currentY += 4;
-
-  const incidentsData = (project.incidents || []).map((inc) => [
-    inc.title,
-    inc.priority,
-    inc.status === "RESUELTA" ? "RESUELTA ✓" : "ABIERTA / PENDIENTE",
-    inc.assignedTo || "Sin asignar",
-  ]);
-
-  autoTable(doc, {
-    startY: currentY,
-    head: [["Incidencia", "Prioridad", "Estado", "Responsable Asignado"]],
-    body: incidentsData.length > 0 ? incidentsData : [["Sin incidencias registradas en este período", "-", "-", "-"]],
-    theme: "striped",
-    headStyles: {
-      fillColor: [239, 68, 68],
-      textColor: [255, 255, 255],
-      fontSize: 8,
-      fontStyle: "bold",
-    },
-    bodyStyles: {
-      fontSize: 8,
-      textColor: [51, 65, 85],
-    },
-    columnStyles: {
-      0: { cellWidth: 80, fontStyle: "bold" },
-      1: { cellWidth: 30, halign: "center" },
-      2: { cellWidth: 40, halign: "center" },
-      3: { cellWidth: 30 },
-    },
-    margin: { left: 15, right: 15 },
-  });
-
-  currentY = (doc as any).lastAutoTable.finalY + 12;
-
-  // ================= 6. RESUMEN DE GASTOS Y COMPRAS =================
-  if (currentY > pageHeight - 60) {
-    doc.addPage();
-    currentY = 25;
-  }
-
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(11);
-  doc.setTextColor(15, 23, 42);
-  doc.text("4. DESGLOSE ECONÓMICO Y GASTOS IMPUTADOS", 15, currentY);
-  currentY += 4;
-
-  const expensesData = (project.expenses || []).map((e) => [
-    e.concept,
-    e.category,
-    e.supplier || "-",
-    e.status,
-    `${e.amount.toLocaleString("es-ES", { minimumFractionDigits: 2 })} €`,
-  ]);
-
-  autoTable(doc, {
-    startY: currentY,
-    head: [["Partida / Concepto", "Categoría", "Proveedor / Subcontrata", "Estado", "Importe"]],
-    body: expensesData.length > 0 ? expensesData : [["Sin gastos imputados", "-", "-", "-", "0,00 €"]],
-    theme: "striped",
-    headStyles: {
-      fillColor: [71, 85, 105],
-      textColor: [255, 255, 255],
-      fontSize: 8,
-      fontStyle: "bold",
-    },
-    bodyStyles: {
-      fontSize: 8,
-      textColor: [51, 65, 85],
-    },
-    columnStyles: {
-      4: { halign: "right", fontStyle: "bold" },
-    },
-    margin: { left: 15, right: 15 },
-  });
-
-  currentY = (doc as any).lastAutoTable.finalY + 16;
-
-  // ================= 7. DILIGENCIA Y FIRMAS =================
-  if (currentY > pageHeight - 50) {
-    doc.addPage();
-    currentY = 25;
-  }
-
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(8);
-  doc.setTextColor(100, 116, 139);
-  doc.text(
-    "Diligencia de conformidad: El presente informe refleja fielmente el estado técnico, documental y económico de la obra en la fecha indicada.",
-    15,
-    currentY
-  );
-  currentY += 15;
-
-  const colWidth = (pageWidth - 30) / 3;
-  // Box 1: Dirección Facultativa
-  doc.setDrawColor(203, 213, 225);
-  doc.line(15, currentY, 15 + colWidth - 10, currentY);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(8.5);
-  doc.setTextColor(30, 41, 59);
-  doc.text("Dirección Facultativa", 15, currentY + 5);
-
-  // Box 2: Jefe de Obra
-  doc.line(15 + colWidth, currentY, 15 + 2 * colWidth - 10, currentY);
-  doc.text("Jefe de Obra / Constructora", 15 + colWidth, currentY + 5);
-
-  // Box 3: Promotor / Propiedad
-  doc.line(15 + 2 * colWidth, currentY, pageWidth - 15, currentY);
-  doc.text("Promotor / Propiedad", 15 + 2 * colWidth, currentY + 5);
-
-  // Watermark & Footers
-  const totalPages = doc.getNumberOfPages();
-  for (let i = 1; i <= totalPages; i++) {
-    doc.setPage(i);
-
-    if (!isPro) {
-      doc.setFillColor(254, 242, 242);
-      doc.rect(0, 0, pageWidth, 6, "F");
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(7);
-      doc.setTextColor(220, 38, 38);
-      doc.text(
-        "⚠️ COPIA DE PRUEBA NO CERTIFICADA · CONTRATE EL PLAN PRO EN CERTIOBRA.COM PARA VALIDEZ LEGAL Y SIN MARCAS",
-        pageWidth / 2,
-        4.2,
-        { align: "center" }
-      );
-
-      doc.saveGraphicsState();
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(26);
-      doc.setTextColor(239, 68, 68);
-      doc.text("VERSIÓN DE PRUEBA GRATUITA", pageWidth / 2, pageHeight / 2 - 15, {
-        align: "center",
-        angle: 45,
-      });
-      doc.setFontSize(13);
-      doc.setTextColor(160, 160, 160);
-      doc.text("NO VÁLIDO PARA PRESENTACIÓN OFICIAL NI BANCARIA", pageWidth / 2, pageHeight / 2 + 5, {
-        align: "center",
-        angle: 45,
-      });
-      doc.text("CERTIOBRA.COM — ACTUALICE A PRO PARA RETIRAR MARCA", pageWidth / 2, pageHeight / 2 + 20, {
-        align: "center",
-        angle: 45,
-      });
-      doc.restoreGraphicsState();
-    }
-
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(8);
-    doc.setTextColor(148, 163, 184);
-    doc.text(
-      `CertiObra · Informe Completo de Obra · Página ${i} de ${totalPages}`,
-      pageWidth / 2,
-      pageHeight - 8,
-      { align: "center" }
-    );
-  }
-
-  const cleanReportName = project.name.replace(/[^a-zA-Z0-9_-]/g, "_");
-  doc.save(`Informe_Completo_${cleanReportName}.pdf`);
+  milestones?: Array<{ id: string; title: string; completed: boolean; completedAt?: string | Date | null; description?: string | null }>;
+  expenses?: Array<{ id: string; concept: string; category: string; supplier?: string | null; amount: number; status: string }>;
+  incidents?: Array<{ id: string; title: string; priority: string; status: string; assignedTo?: string | null }>;
+  dailyReports?: Array<{ id: string; title: string; createdAt: string | Date; weather?: string | null; workersCount: number; notes: string }>;
 }
 
 export interface SingleDailyReportPDFData {
@@ -705,217 +35,213 @@ export interface SingleDailyReportPDFData {
   };
 }
 
-export function exportSingleDailyReportPDF(data: SingleDailyReportPDFData, isPro: boolean = false) {
-  const doc = new jsPDF({
-    orientation: "portrait",
-    unit: "mm",
-    format: "a4",
-  });
+type Color = [number, number, number];
+const AZUL: Color = [23, 71, 224];
+const TINTA: Color = [11, 19, 48];
+const GRIS: Color = [86, 96, 122];
+const LINEA: Color = [208, 214, 228];
+const M = 15; // margen en mm
 
-  const pageWidth = doc.internal.pageSize.getWidth();
-  const pageHeight = doc.internal.pageSize.getHeight();
-  const reportDate = new Date(data.report.createdAt).toLocaleDateString("es-ES", {
-    weekday: "long",
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
+const CATEGORIAS: Record<string, string> = { MATERIALES: "Materiales", MANO_DE_OBRA: "Mano de obra", MAQUINARIA: "Maquinaria", SUBCONTRATAS: "Subcontratas", OTROS: "Otros" };
+const PAGO: Record<string, string> = { PAGADO: "Pagado", PENDIENTE: "Pendiente", EN_REVISION: "En revisión" };
+const INCIDENCIA: Record<string, string> = { ABIERTA: "Abierta", EN_PROCESO: "En proceso", RESUELTA: "Resuelta" };
+const PRIORIDAD: Record<string, string> = { BAJA: "Baja", MEDIA: "Media", ALTA: "Alta", URGENTE: "Urgente" };
 
-  // Top Banner
-  doc.setFillColor(15, 23, 42);
-  doc.rect(0, 0, pageWidth, 36, "F");
+const ancho = (d: jsPDF) => d.internal.pageSize.getWidth();
+const alto = (d: jsPDF) => d.internal.pageSize.getHeight();
+const finTabla = (d: jsPDF) => (d as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY;
+const nombreArchivo = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-  doc.setFillColor(16, 185, 129); // Emerald accent for daily reports
-  doc.rect(0, 36, pageWidth, 2.5, "F");
-
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(20);
-  doc.setTextColor(255, 255, 255);
-  doc.text("CertiObra", 15, 18);
-
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9.5);
-  doc.setTextColor(148, 163, 184);
-  doc.text("Libro de Órdenes & Partes Diarios de Obra", 15, 26);
-
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(11);
-  doc.setTextColor(255, 255, 255);
-  doc.text(
-    isPro ? "ACTA DIARIA OFICIAL DE OBRA" : "PARTE DIARIO (COPIA DE PRUEBA)",
-    pageWidth - 15,
-    18,
-    { align: "right" }
-  );
-
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
-  doc.setTextColor(148, 163, 184);
-  doc.text(`Ref. Parte: #${data.report.id.slice(-8).toUpperCase()}`, pageWidth - 15, 26, { align: "right" });
-
-  let currentY = 48;
-
-  // Project Info
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(14);
-  doc.setTextColor(15, 23, 42);
-  doc.text(`Obra: ${data.projectName}`, 15, currentY);
-
-  currentY += 6;
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9.5);
-  doc.setTextColor(71, 85, 105);
-  const loc = data.projectLocation ? `Ubicación: ${data.projectLocation}` : "Ubicación: No especificada";
-  const cli = data.clientName ? ` · Promotor: ${data.clientName}` : "";
-  doc.text(`${loc}${cli}`, 15, currentY);
-
-  currentY += 10;
-
-  // Technical Metrics Box
-  autoTable(doc, {
-    startY: currentY,
-    head: [["Fecha de Jornada", "Clima / Condiciones", "Operarios Activos", "Título del Parte"]],
-    body: [
-      [
-        reportDate,
-        data.report.weather || "Normal / Soleado",
-        `${data.report.workersCount} operarios`,
-        data.report.title,
-      ],
-    ],
-    theme: "grid",
-    headStyles: {
-      fillColor: [30, 41, 59],
-      textColor: [255, 255, 255],
-      fontSize: 8.5,
-      fontStyle: "bold",
-      halign: "center",
-    },
-    bodyStyles: {
-      fontSize: 9,
-      textColor: [15, 23, 42],
-      halign: "center",
-      fontStyle: "bold",
-    },
-    margin: { left: 15, right: 15 },
-  });
-
-  currentY = (doc as any).lastAutoTable.finalY + 12;
-
-  // Work notes description
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(11);
-  doc.setTextColor(15, 23, 42);
-  doc.text("REGISTRO DE TRABAJOS Y OBSERVACIONES TÉCNICAS", 15, currentY);
-  currentY += 6;
-
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9.5);
-  doc.setTextColor(51, 65, 85);
-  const splitNotes = doc.splitTextToSize(data.report.notes, pageWidth - 30);
-  doc.text(splitNotes, 15, currentY);
-  currentY += splitNotes.length * 5 + 10;
-
-  // Photo section if present
-  if (data.report.imageUrl) {
-    if (currentY > pageHeight - 90) {
-      doc.addPage();
-      currentY = 25;
-    }
-
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(11);
-    doc.setTextColor(15, 23, 42);
-    doc.text("FOTOGRAFÍA ADJUNTA A PIE DE OBRA", 15, currentY);
-    currentY += 6;
-
-    try {
-      doc.addImage(data.report.imageUrl, "JPEG", 15, currentY, 90, 60);
-      currentY += 66;
-    } catch {
-      doc.setFont("helvetica", "italic");
-      doc.setFontSize(9);
-      doc.setTextColor(100, 116, 139);
-      doc.text("(Fotografía adjunta en formato digital en plataforma)", 15, currentY);
-      currentY += 8;
-    }
-  }
-
-  // Signature section
-  if (currentY > pageHeight - 65) {
-    doc.addPage();
-    currentY = 25;
-  }
-
-  currentY += 4;
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(10);
-  doc.setTextColor(30, 41, 59);
-  doc.text("VALIDACIÓN Y FIRMA DIGITAL DE CONFORMIDAD", 15, currentY);
-  currentY += 8;
-
-  const boxW = 85;
-  doc.setDrawColor(203, 213, 225);
-  doc.rect(15, currentY, boxW, 38);
-
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(8);
-  doc.setTextColor(100, 116, 139);
-  doc.text("Firma del Encargado / Jefe de Obra:", 18, currentY + 6);
-
-  if (data.report.signatureUrl) {
-    try {
-      doc.addImage(data.report.signatureUrl, "PNG", 20, currentY + 8, 60, 24);
-    } catch {}
-  }
-
-  // Secondary signature box: Dirección Facultativa
-  doc.rect(pageWidth - 15 - boxW, currentY, boxW, 38);
-  doc.text("Vº Bº Dirección Facultativa / Propiedad:", pageWidth - 15 - boxW + 3, currentY + 6);
-
-  // Watermark if !isPro
-  const totalPages = doc.getNumberOfPages();
-  for (let i = 1; i <= totalPages; i++) {
-    doc.setPage(i);
-
-    if (!isPro) {
-      doc.setFillColor(254, 242, 242);
-      doc.rect(0, 0, pageWidth, 6, "F");
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(7);
-      doc.setTextColor(220, 38, 38);
-      doc.text(
-        "⚠️ COPIA DE PRUEBA · CONTRATE EL PLAN PRO EN CERTIOBRA.COM PARA VALIDEZ LEGAL Y SIN MARCAS",
-        pageWidth / 2,
-        4.2,
-        { align: "center" }
-      );
-
-      doc.saveGraphicsState();
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(24);
-      doc.setTextColor(239, 68, 68);
-      doc.text("PARTE DE PRUEBA GRATUITO", pageWidth / 2, pageHeight / 2, {
-        align: "center",
-        angle: 45,
-      });
-      doc.restoreGraphicsState();
-    }
-
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(8);
-    doc.setTextColor(148, 163, 184);
-    doc.text(
-      `CertiObra · Parte Diario · ${data.projectName} · Página ${i} de ${totalPages}`,
-      pageWidth / 2,
-      pageHeight - 8,
-      { align: "center" }
-    );
-  }
-
-  const cleanName = data.projectName.replace(/[^a-zA-Z0-9_-]/g, "_");
-  const cleanDate = new Date(data.report.createdAt).toISOString().slice(0, 10);
-  doc.save(`Parte_Diario_${cleanDate}_${cleanName}.pdf`);
+function letra(d: jsPDF, t: number, color: Color, negrita = false) {
+  d.setFont("helvetica", negrita ? "bold" : "normal");
+  d.setFontSize(t);
+  d.setTextColor(...color);
 }
 
+/** Banda azul con el tipo de documento, la obra y el cliente. Devuelve la altura a la que sigue el contenido. */
+function cabecera(d: jsPDF, tipo: string, obra: string, lugar: string, fechaDoc: string) {
+  letra(d, 21, TINTA, true);
+  const titulo = d.splitTextToSize(obra, ancho(d) - 2 * M) as string[];
+  d.setFillColor(...AZUL);
+  d.rect(0, 0, ancho(d), 28, "F");
+  d.setFillColor(181, 83, 44);
+  d.rect(0, 28, ancho(d), 2.5, "F");
+  // Edificio de la marca
+  d.setFillColor(255, 255, 255);
+  d.rect(M, 15, 3.4, 5, "F");
+  d.rect(M + 4.4, 11.5, 3.4, 8.5, "F");
+  d.rect(M + 8.8, 8, 3.4, 12, "F");
+  letra(d, 15, [255, 255, 255], true);
+  d.text("CertiObra", M + 16, 18);
+  letra(d, 13, [255, 255, 255], true);
+  d.text(tipo, ancho(d) - M, 14, { align: "right" });
+  letra(d, 10, [255, 255, 255]);
+  d.text(fechaDoc, ancho(d) - M, 20, { align: "right" });
 
+  letra(d, 21, TINTA, true);
+  d.text(titulo, M, 45);
+  let y = 45 + titulo.length * 8;
+  if (lugar) {
+    letra(d, 10.5, GRIS);
+    const l = d.splitTextToSize(lugar, ancho(d) - 2 * M) as string[];
+    d.text(l, M, y);
+    y += l.length * 5;
+  }
+  return y + 5;
+}
+
+function cifras(d: jsPDF, y: number, datos: [string, string][]) {
+  const w = (ancho(d) - 2 * M) / datos.length;
+  d.setDrawColor(...LINEA);
+  d.line(M, y, ancho(d) - M, y);
+  datos.forEach(([k, v], i) => {
+    letra(d, 9.5, GRIS);
+    d.text(k, M + i * w, y + 7);
+    letra(d, 14, TINTA, true);
+    d.text(v, M + i * w, y + 14);
+  });
+  d.line(M, y + 19, ancho(d) - M, y + 19);
+  return y + 30;
+}
+
+function seccion(d: jsPDF, y: number, titulo: string, columnas: string[], filas: string[][], vacio: string, derecha?: number) {
+  if (y > alto(d) - 50) { d.addPage(); y = 25; }
+  letra(d, 14, TINTA, true);
+  d.text(titulo, M, y);
+  if (!filas.length) {
+    letra(d, 10.5, GRIS);
+    d.text(vacio, M, y + 7);
+    return y + 19;
+  }
+  autoTable(d, {
+    startY: y + 4,
+    head: [columnas],
+    body: filas,
+    theme: "plain",
+    styles: { font: "helvetica", fontSize: 10, textColor: TINTA, cellPadding: { top: 2.6, bottom: 2.6, left: 0, right: 4 }, lineColor: LINEA, lineWidth: { bottom: 0.2 }, overflow: "linebreak" },
+    headStyles: { textColor: GRIS, fontStyle: "bold", fontSize: 9.5 },
+    columnStyles: { 0: { fontStyle: "bold" }, ...(derecha !== undefined ? { [derecha]: { halign: "right" as const, cellPadding: { top: 2.6, bottom: 2.6, left: 4, right: 0 } } } : {}) },
+    didParseCell: (c) => { if (c.section === "head" && c.column.index === derecha) { c.cell.styles.halign = "right"; c.cell.styles.cellPadding = { top: 2.6, bottom: 2.6, left: 4, right: 0 }; } },
+    rowPageBreak: "avoid",
+    margin: { left: M, right: M, top: 20, bottom: 22 },
+  });
+  return finTabla(d) + 14;
+}
+
+function firmas(d: jsPDF, y: number, quienes: string[]) {
+  if (y > alto(d) - 55) { d.addPage(); y = 25; }
+  const hueco = 8;
+  const w = (ancho(d) - 2 * M - hueco * (quienes.length - 1)) / quienes.length;
+  d.setDrawColor(...GRIS);
+  quienes.forEach((q, i) => {
+    const x = M + i * (w + hueco);
+    d.line(x, y + 24, x + w, y + 24);
+    letra(d, 9.5, GRIS);
+    d.text(q, x, y + 29);
+  });
+}
+
+/** Pie en todas las páginas y, en la prueba, la marca de agua. */
+function rematar(d: jsPDF, pie: string, isPro: boolean) {
+  const n = d.getNumberOfPages();
+  for (let i = 1; i <= n; i++) {
+    d.setPage(i);
+    if (!isPro) {
+      d.saveGraphicsState();
+      d.setGState(new (d as unknown as { GState: new (o: object) => never }).GState({ opacity: 0.13 }));
+      letra(d, 58, AZUL, true);
+      d.text("COPIA DE PRUEBA", ancho(d) / 2 + 8, alto(d) / 2 + 75, { align: "center", angle: 52 });
+      d.restoreGraphicsState();
+    }
+    letra(d, 8.5, GRIS);
+    d.text(isPro ? pie : `${pie}  ·  Hecho con la prueba gratuita de certiobra.es`, M, alto(d) - 9);
+    d.text(`${i} de ${n}`, ancho(d) - M, alto(d) - 9, { align: "right" });
+  }
+}
+
+const lugarDe = (p: ProjectPDFData) => [p.location, p.clientName && `Cliente: ${p.clientName}`].filter(Boolean).join("  ·  ");
+const filasGastos = (p: ProjectPDFData) => (p.expenses || []).map((e) => [e.concept, CATEGORIAS[e.category] ?? e.category, e.supplier || "", PAGO[e.status] ?? e.status, euros(e.amount)]);
+const filasHitos = (p: ProjectPDFData) => (p.milestones || []).map((m) => [m.title, m.completed ? `Terminado${m.completedAt ? ` el ${fecha(m.completedAt)}` : ""}` : "Pendiente", m.description || ""]);
+
+function resumen(p: ProjectPDFData): [string, string][] {
+  const queda = p.budget - p.spent;
+  return [
+    ["Estado", (ESTADOS[p.status] ?? ESTADOS.EN_EJECUCION).texto],
+    ["Avance", `${p.progress} %`],
+    ["Presupuesto", euros(p.budget)],
+    ["Gastado", euros(p.spent)],
+    [queda < 0 ? "Exceso" : "Queda", euros(Math.abs(queda))],
+  ];
+}
+
+export function exportProjectCertificationPDF(project: ProjectPDFData, isPro: boolean = false) {
+  const d = new jsPDF({ unit: "mm", format: "a4" });
+  let y = cabecera(d, "Certificación de obra", project.name, lugarDe(project), fecha(new Date()));
+  y = cifras(d, y, resumen(project));
+  y = seccion(d, y, "Hitos", ["Hito", "Estado", "Notas"], filasHitos(project), "Esta obra no tiene hitos.");
+  y = seccion(d, y, "Gastos", ["Concepto", "Partida", "Proveedor", "Estado", "Importe"], filasGastos(project), "No hay gastos apuntados.", 4);
+  firmas(d, y, ["Dirección facultativa", "Constructora"]);
+  rematar(d, project.name, isPro);
+  d.save(`Certificacion-${nombreArchivo(project.name)}.pdf`);
+}
+
+export function exportProjectFullReportPDF(project: ProjectPDFData, isPro: boolean = false) {
+  const d = new jsPDF({ unit: "mm", format: "a4" });
+  let y = cabecera(d, "Informe de la obra", project.name, lugarDe(project), fecha(new Date()));
+  y = cifras(d, y, resumen(project));
+  y = seccion(d, y, "Hitos", ["Hito", "Estado", "Notas"], filasHitos(project), "Esta obra no tiene hitos.");
+  y = seccion(d, y, "Partes diarios", ["Parte", "Fecha", "Tiempo", "Operarios", "Qué se hizo"],
+    (project.dailyReports || []).map((r) => [r.title, fecha(r.createdAt), r.weather || "", String(r.workersCount), r.notes]), "No hay partes.");
+  y = seccion(d, y, "Incidencias", ["Incidencia", "Prioridad", "Estado", "Responsable"],
+    (project.incidents || []).map((i) => [i.title, PRIORIDAD[i.priority] ?? i.priority, INCIDENCIA[i.status] ?? i.status, i.assignedTo || "Sin asignar"]), "No hay incidencias.");
+  y = seccion(d, y, "Gastos", ["Concepto", "Partida", "Proveedor", "Estado", "Importe"], filasGastos(project), "No hay gastos apuntados.", 4);
+  firmas(d, y, ["Dirección facultativa", "Constructora", "Cliente"]);
+  rematar(d, project.name, isPro);
+  d.save(`Informe-${nombreArchivo(project.name)}.pdf`);
+}
+
+export function exportSingleDailyReportPDF(data: SingleDailyReportPDFData, isPro: boolean = false) {
+  const d = new jsPDF({ unit: "mm", format: "a4" });
+  const r = data.report;
+  const util = ancho(d) - 2 * M;
+  let y = cabecera(d, "Parte diario", r.title, [data.projectName, data.projectLocation, data.clientName && `Cliente: ${data.clientName}`].filter(Boolean).join("  ·  "), fecha(r.createdAt));
+  y = cifras(d, y, [["Fecha", fecha(r.createdAt)], ["Tiempo", r.weather || "Sin apuntar"], ["Operarios", String(r.workersCount)]]);
+
+  letra(d, 14, TINTA, true);
+  d.text("Qué se ha hecho", M, y);
+  y += 7;
+  letra(d, 11, TINTA);
+  for (const linea of d.splitTextToSize(r.notes, util) as string[]) {
+    if (y > alto(d) - 25) { d.addPage(); y = 25; letra(d, 11, TINTA); }
+    d.text(linea, M, y);
+    y += 5.6;
+  }
+  y += 6;
+
+  if (r.imageUrl) {
+    try {
+      // Se respeta la proporción de la foto
+      const p = d.getImageProperties(r.imageUrl);
+      const k = Math.min(util / p.width, 110 / p.height);
+      if (y + p.height * k > alto(d) - 25) { d.addPage(); y = 25; }
+      d.addImage(r.imageUrl, p.fileType, M, y, p.width * k, p.height * k);
+      y += p.height * k + 10;
+    } catch {
+      letra(d, 10, GRIS);
+      d.text("La foto de este parte se puede ver en CertiObra.", M, y);
+      y += 10;
+    }
+  }
+
+  if (y > alto(d) - 55) { d.addPage(); y = 25; }
+  if (r.signatureUrl) {
+    try {
+      const p = d.getImageProperties(r.signatureUrl);
+      const k = Math.min(70 / p.width, 22 / p.height);
+      d.addImage(r.signatureUrl, p.fileType, M, y + 23 - p.height * k, p.width * k, p.height * k);
+    } catch { /* sin firma legible se deja la línea en blanco */ }
+  }
+  firmas(d, y, ["Encargado o jefe de obra", "Dirección facultativa o cliente"]);
+  rematar(d, data.projectName, isPro);
+  d.save(`Parte-${new Date(r.createdAt).toISOString().slice(0, 10)}-${nombreArchivo(data.projectName)}.pdf`);
+}

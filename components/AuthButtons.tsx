@@ -34,7 +34,7 @@ export function LogoutButton({ showText = false }: { showText?: boolean }) {
         padding: showText ? "0 14px" : "0",
         borderRadius: "10px",
         border: "1px solid var(--surface-border)",
-        background: "rgba(255, 255, 255, 0.05)",
+        background: "var(--relleno)",
         color: "var(--text-secondary)",
         cursor: "pointer",
         transition: "all 0.2s ease",

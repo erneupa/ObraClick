@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import Icono from "@/components/Icono";
+import Ventana from "@/components/Ventana";
 import { 
   toggleMilestone, 
   addMilestone, 
@@ -29,6 +31,8 @@ import UpgradeModal from "@/components/UpgradeModal";
 import EditProjectModal from "@/components/EditProjectModal";
 import SignaturePad from "@/components/SignaturePad";
 import { toast } from "@/components/ToastProvider";
+import EdificioObra from "@/components/EdificioObra";
+import { ESTADOS, euros, fecha } from "@/lib/formato";
 
 function compressImage(file: File, maxDimension = 1280, quality = 0.8): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -73,13 +77,14 @@ interface ProjectDetailsClientProps {
   trialEndsAt?: string | null;
 }
 
+const PARTIDAS: Record<string, string> = { MATERIALES: "Materiales", MANO_DE_OBRA: "Mano de obra", MAQUINARIA: "Maquinaria", SUBCONTRATAS: "Subcontratas", OTROS: "Otros" };
+
 export default function ProjectDetailsClient({ 
   project, 
   userPlan = "FREE", 
   trialEndsAt = null 
 }: ProjectDetailsClientProps) {
   const [activeTab, setActiveTab] = useState<"hitos" | "diario" | "incidencias" | "gastos">("hitos");
-  const [milestoneViewMode, setMilestoneViewMode] = useState<"list" | "gantt">("list");
   const [loading, setLoading] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
   const [exportingFullReport, setExportingFullReport] = useState(false);
@@ -103,22 +108,31 @@ export default function ProjectDetailsClient({
 
   const isPro = userPlan === "PRO" || userPlan === "ENTERPRISE";
   const isTrialExpired = !isPro && trialEndsAt ? new Date() > new Date(trialEndsAt) : false;
-  const trialDaysRemaining = !isPro && trialEndsAt 
-    ? Math.max(0, Math.ceil((new Date(trialEndsAt).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24))) 
-    : 0;
+  const pasado = project.budget > 0 && project.spent > project.budget;
+
+  async function copiarEnlace(token: string) {
+    const url = `${window.location.origin}/obra/${token}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast("Enlace copiado. Ya puedes mandárselo a tu cliente.", "success");
+    } catch {
+      // iPhone puede negar el portapapeles tras una espera: se enseña para copiarlo a mano
+      window.prompt("Copia este enlace:", url);
+    }
+  }
 
   // Milestone toggle handler
   async function handleToggleMilestone(milestoneId: string) {
     try {
       await toggleMilestone(milestoneId, project.id);
-      toast("Hito constructivo actualizado", "success");
+      toast("Hito actualizado", "success");
     } catch (err: any) {
       if ((err?.message?.includes("TRIAL_EXPIRED") || isTrialExpired)) {
         setUpgradeReason("Tu período de prueba de 14 días ha finalizado. Actualiza al Plan PRO para seguir actualizando hitos y avances.");
         setShowUpgradeModal(true);
         return;
       }
-      toast("Error actualizando hito", "error");
+      toast("No se ha podido cambiar el hito", "error");
     }
   }
 
@@ -131,7 +145,7 @@ export default function ProjectDetailsClient({
     try {
       await addMilestone(formData);
       (e.target as HTMLFormElement).reset();
-      toast("Nuevo hito constructivo añadido", "success");
+      toast("Hito añadido", "success");
     } catch (err: any) {
       if ((err?.message?.includes("TRIAL_EXPIRED") || isTrialExpired)) {
         setUpgradeReason("Tu período de prueba de 14 días ha finalizado. Actualiza al Plan PRO para añadir nuevos hitos y fases de obra.");
@@ -161,7 +175,7 @@ export default function ProjectDetailsClient({
       (e.target as HTMLFormElement).reset();
       setReportImage(null);
       setReportSignature(null);
-      toast("Parte diario registrado y certificado", "success");
+      toast("Parte guardado", "success");
     } catch (err: any) {
       if ((err?.message?.includes("TRIAL_EXPIRED") || isTrialExpired)) {
         setUpgradeReason("Tu período de prueba de 14 días ha finalizado. Actualiza al Plan PRO para seguir registrando partes diarios con fotos y firmas.");
@@ -183,7 +197,7 @@ export default function ProjectDetailsClient({
     try {
       await addIncident(formData);
       (e.target as HTMLFormElement).reset();
-      toast("Incidencia registrada correctamente", "info");
+      toast("Incidencia guardada", "info");
     } catch (err: any) {
       if ((err?.message?.includes("TRIAL_EXPIRED") || isTrialExpired)) {
         setUpgradeReason("Tu período de prueba de 14 días ha finalizado. Actualiza al Plan PRO para registrar y resolver incidencias.");
@@ -220,7 +234,7 @@ export default function ProjectDetailsClient({
     try {
       await addExpense(formData);
       (e.target as HTMLFormElement).reset();
-      toast("Gasto registrado y balance actualizado", "success");
+      toast("Gasto guardado", "success");
     } catch (err: any) {
       if ((err?.message?.includes("TRIAL_EXPIRED") || isTrialExpired)) {
         setUpgradeReason("Tu período de prueba de 14 días ha finalizado. Actualiza al Plan PRO para controlar partidas presupuestarias y gastos.");
@@ -245,7 +259,7 @@ export default function ProjectDetailsClient({
 
   // ===== MILESTONES CRUD =====
   async function handleDeleteMilestone(id: string) {
-    if (!confirm("¿Deseas eliminar este hito constructivo?")) return;
+    if (!confirm("¿Eliminar este hito?")) return;
     try {
       await deleteMilestone(id, project.id);
       toast("Hito eliminado", "info");
@@ -267,7 +281,7 @@ export default function ProjectDetailsClient({
     try {
       await updateMilestone(formData);
       setEditingMilestone(null);
-      toast("Hito actualizado correctamente", "success");
+      toast("Hito actualizado", "success");
     } catch (err: any) {
       if ((err?.message?.includes("TRIAL_EXPIRED") || isTrialExpired)) {
         setUpgradeReason("Tu período de prueba de 14 días ha finalizado. Actualiza al Plan PRO para modificar hitos.");
@@ -282,7 +296,7 @@ export default function ProjectDetailsClient({
 
   // ===== DAILY REPORTS CRUD =====
   async function handleDeleteDailyReport(id: string) {
-    if (!confirm("¿Deseas eliminar este parte de obra?")) return;
+    if (!confirm("¿Eliminar este parte?")) return;
     try {
       await deleteDailyReport(id, project.id);
       toast("Parte de obra eliminado", "info");
@@ -327,7 +341,7 @@ export default function ProjectDetailsClient({
 
   // ===== INCIDENTS CRUD =====
   async function handleDeleteIncident(id: string) {
-    if (!confirm("¿Deseas eliminar esta incidencia?")) return;
+    if (!confirm("¿Eliminar esta incidencia?")) return;
     try {
       await deleteIncident(id, project.id);
       toast("Incidencia eliminada", "info");
@@ -364,7 +378,7 @@ export default function ProjectDetailsClient({
 
   // ===== EXPENSES CRUD =====
   async function handleDeleteExpense(id: string) {
-    if (!confirm("¿Deseas eliminar este gasto o partida presupuestaria?")) return;
+    if (!confirm("¿Eliminar este gasto?")) return;
     try {
       await deleteExpense(id, project.id);
       toast("Gasto eliminado", "info");
@@ -401,592 +415,127 @@ export default function ProjectDetailsClient({
 
   return (
     <div>
-      {/* CERROJO 2: Banner de Período de Prueba Expirado o Restante */}
       {isTrialExpired && (
-        <div style={{
-          background: "linear-gradient(135deg, rgba(239, 68, 68, 0.2) 0%, rgba(185, 28, 28, 0.1) 100%)",
-          border: "1px solid rgba(239, 68, 68, 0.4)",
-          borderRadius: "14px",
-          padding: "18px 24px",
-          marginBottom: "24px",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: "18px",
-          flexWrap: "wrap",
-          boxShadow: "0 8px 20px -6px rgba(239, 68, 68, 0.25)"
-        }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
-            <span style={{ fontSize: "28px" }}>⏳</span>
+        <div className="aviso-prueba fin">
+          <p><b>Tu prueba ha terminado.</b> Puedes ver esta obra, pero no añadir ni cambiar datos.</p>
+          <button type="button" className="btn-primary btn-amarillo" onClick={() => { setUpgradeReason("Tu prueba ha terminado. Con el plan Pro puedes seguir apuntando partes, hitos y gastos."); setShowUpgradeModal(true); }}>Ver el plan Pro</button>
+        </div>
+      )}
+
+      <div className="ficha">
+        <div className="edif"><EdificioObra hitos={project.milestones} /></div>
+        <div className="cuerpo">
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "12px", flexWrap: "wrap" }}>
             <div>
-              <h4 style={{ margin: 0, color: "#f87171", fontSize: "16px", fontWeight: "700" }}>
-                Período de prueba de 14 días concluido
-              </h4>
-              <p style={{ margin: "4px 0 0 0", color: "#e2e8f0", fontSize: "13px" }}>
-                Tu cuenta está en modo de solo lectura. Para seguir añadiendo partes diarios, gastos y generar certificaciones oficiales sin marca de agua, actualiza a CertiObra PRO.
-              </p>
+              <h1>{project.name}</h1>
+              <p className="text-secondary" style={{ margin: "6px 0 0", fontSize: "16px" }}>{[project.location || "Sin dirección", project.clientName].filter(Boolean).join(" · ")}</p>
             </div>
-          </div>
-          <button
-            onClick={() => {
-              setUpgradeReason("Tu período de prueba de 14 días ha concluido. Pasa a CertiObra PRO para gestionar todas tus obras sin límites y certificar proyectos oficiales.");
-              setShowUpgradeModal(true);
-            }}
-            className="btn-primary"
-            style={{
-              padding: "10px 20px",
-              fontSize: "13px",
-              fontWeight: "700",
-              background: "linear-gradient(135deg, #ef4444 0%, #dc2626 100%)",
-              boxShadow: "0 4px 15px rgba(239, 68, 68, 0.4)",
-              whiteSpace: "nowrap"
-            }}
-          >
-            Activar Plan PRO (79€/mes) →
-          </button>
-        </div>
-      )}
-
-      {!isPro && !isTrialExpired && trialEndsAt && (
-        <div style={{
-          background: "rgba(59, 130, 246, 0.1)",
-          border: "1px solid rgba(59, 130, 246, 0.25)",
-          borderRadius: "12px",
-          padding: "10px 18px",
-          marginBottom: "20px",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: "12px",
-          fontSize: "13px"
-        }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "8px", color: "#93c5fd" }}>
-            <span>🕒</span>
-            <span>Prueba gratuita de 14 días activa: <strong>{trialDaysRemaining} {trialDaysRemaining === 1 ? "día restante" : "días restantes"}</strong>.</span>
-          </div>
-          <button
-            onClick={() => {
-              setUpgradeReason("Pasa al Plan PRO para eliminar las marcas de agua de tus certificaciones y desbloquear obras ilimitadas.");
-              setShowUpgradeModal(true);
-            }}
-            style={{
-              background: "transparent",
-              border: "none",
-              color: "#60a5fa",
-              fontWeight: "600",
-              cursor: "pointer",
-              textDecoration: "underline",
-              fontSize: "12px"
-            }}
-          >
-            Pasar a PRO sin marcas de agua →
-          </button>
-        </div>
-      )}
-
-      {/* Top Project Status & Overview Bar */}
-      <div className="glass-panel" style={{ padding: "28px", marginBottom: "32px" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "16px", marginBottom: "20px" }}>
-          <div>
-            <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "8px", flexWrap: "wrap" }}>
-              <h1 style={{ fontSize: "28px", margin: 0, fontWeight: "800", color: "#fff" }}>
-                {project.name}
-              </h1>
-              <select 
-                defaultValue={project.status} 
-                onChange={(e) => handleStatusChange(e.target.value)}
-                style={{
-                  padding: "6px 12px",
-                  borderRadius: "8px",
-                  fontSize: "12px",
-                  fontWeight: "700",
-                  background: "rgba(0,0,0,0.4)",
-                  color: project.status === "EN_EJECUCION" ? "#10b981" : "#60a5fa",
-                  border: "1px solid var(--surface-border)",
-                  outline: "none",
-                  cursor: "pointer"
-                }}
-              >
-                <option value="PLANIFICACION">Planificación</option>
-                <option value="EN_EJECUCION">En Ejecución</option>
-                <option value="PARALIZADA">Paralizada</option>
-                <option value="FINALIZADA">Finalizada</option>
+            <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+              <select aria-label="Estado de la obra" defaultValue={project.status} onChange={(e) => handleStatusChange(e.target.value)} style={{ padding: "0 12px" }}>
+                {Object.entries(ESTADOS).map(([k, e]) => <option key={k} value={k}>{e.texto}</option>)}
               </select>
               <EditProjectModal project={project} />
             </div>
-            <p className="text-secondary" style={{ margin: 0, fontSize: "15px" }}>
-              📍 {project.location || "Sin dirección"} {project.clientName ? `• Cliente: ${project.clientName}` : ""}
-            </p>
+          </div>
 
-            {/* Client Portal Share Link */}
-            <div style={{ marginTop: "12px", display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
-              {clientToken ? (
-                <>
-                  <div style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "8px",
-                    background: "rgba(16, 185, 129, 0.1)",
-                    border: "1px solid rgba(16, 185, 129, 0.3)",
-                    borderRadius: "8px",
-                    padding: "6px 12px",
-                    fontSize: "12px",
-                    color: "#10b981"
-                  }}>
-                    <span>🔗</span>
-                    <span>Portal del cliente activo</span>
-                  </div>
-                  <button
-                    onClick={() => {
-                      const url = `${window.location.origin}/obra/${clientToken}`;
-                      navigator.clipboard.writeText(url);
-                      toast("¡Enlace del portal copiado al portapapeles!", "success");
-                    }}
-                    className="btn-secondary"
-                    style={{ padding: "5px 12px", fontSize: "12px", gap: "4px" }}
-                  >
-                    📋 Copiar enlace
-                  </button>
-                  <button
-                    onClick={async () => {
-                      if (!confirm("¿Revocar el acceso del cliente a este portal?")) return;
-                      setSharingLoading(true);
-                      try {
-                        await revokeClientToken(project.id);
-                        setClientToken(null);
-                        toast("Acceso al portal revocado correctamente", "info");
-                      } catch {
-                        toast("Error al revocar acceso", "error");
-                      } finally {
-                        setSharingLoading(false);
-                      }
-                    }}
-                    disabled={sharingLoading}
-                    style={{ padding: "5px 12px", fontSize: "12px", color: "#f87171", background: "none", border: "none", cursor: "pointer", textDecoration: "underline" }}
-                  >
-                    Revocar acceso
-                  </button>
-                </>
-              ) : (
+          <div className="cifras">
+            <div><span>Gastado</span><strong style={{ color: pasado ? "var(--mal)" : undefined }}>{euros(project.spent)}</strong></div>
+            <div><span>Presupuesto</span><strong>{euros(project.budget)}</strong></div>
+            <div><span>{pasado ? "Te has pasado" : "Te queda"}</span><strong style={{ color: pasado ? "var(--mal)" : undefined }}>{euros(Math.abs(project.budget - project.spent))}</strong></div>
+            <div><span>Hitos</span><strong>{project.milestones.filter((m: any) => m.completed).length} de {project.milestones.length}</strong></div>
+          </div>
+          <div className="barra"><i className={pasado ? "mal" : ""} style={{ width: `${project.budget > 0 ? Math.min(100, (project.spent / project.budget) * 100) : 0}%` }} /></div>
+
+          <div className="acciones">
+            {clientToken ? (
+              <>
+                <button type="button" className="btn-primary" onClick={() => copiarEnlace(clientToken)}><Icono n="enlace" />Copiar enlace del cliente</button>
                 <button
+                  type="button"
+                  className="btn-secondary"
+                  disabled={sharingLoading}
                   onClick={async () => {
+                    if (!confirm("¿Anular el enlace? Tu cliente dejará de poder ver la obra.")) return;
                     setSharingLoading(true);
                     try {
-                      const token = await generateClientToken(project.id);
-                      setClientToken(token);
-                      const url = `${window.location.origin}/obra/${token}`;
-                      navigator.clipboard.writeText(url);
-                      toast("¡Portal del cliente creado! Enlace copiado al portapapeles.", "success");
+                      await revokeClientToken(project.id);
+                      setClientToken(null);
+                      toast("Enlace anulado", "info");
                     } catch {
-                      toast("Error al generar enlace", "error");
+                      toast("No se ha podido anular el enlace", "error");
                     } finally {
                       setSharingLoading(false);
                     }
                   }}
-                  disabled={sharingLoading}
-                  className="btn-secondary"
-                  style={{ padding: "6px 14px", fontSize: "12px", gap: "6px" }}
                 >
-                  🔗 {sharingLoading ? "Generando..." : "Compartir con cliente"}
+                  Anular enlace
                 </button>
-              )}
-            </div>
+              </>
+            ) : (
+              <button
+                type="button"
+                className="btn-primary"
+                disabled={sharingLoading}
+                onClick={async () => {
+                  setSharingLoading(true);
+                  try {
+                    const token = await generateClientToken(project.id);
+                    setClientToken(token);
+                    await copiarEnlace(token);
+                  } catch {
+                    toast("No se ha podido crear el enlace", "error");
+                  } finally {
+                    setSharingLoading(false);
+                  }
+                }}
+              >
+                <Icono n="enlace" />{sharingLoading ? "Creando enlace…" : "Compartir con el cliente"}
+              </button>
+            )}
+            <button type="button" className="btn-secondary" disabled={exportingPdf} onClick={() => {
+              setExportingPdf(true);
+              try { exportProjectCertificationPDF(project, isPro); toast("Certificación descargada", "success"); }
+              catch { toast("No se ha podido crear el PDF", "error"); }
+              finally { setExportingPdf(false); }
+            }}><Icono n="descargar" />Certificación</button>
+            <button type="button" className="btn-secondary" disabled={exportingFullReport} onClick={() => {
+              setExportingFullReport(true);
+              try { exportProjectFullReportPDF(project, isPro); toast("Informe descargado", "success"); }
+              catch { toast("No se ha podido crear el PDF", "error"); }
+              finally { setExportingFullReport(false); }
+            }}><Icono n="descargar" />Informe completo</button>
           </div>
-
-          <div style={{ display: "flex", alignItems: "center", gap: "20px", flexWrap: "wrap", justifyContent: "flex-end" }}>
-            <div style={{ display: "flex", gap: "20px", textAlign: "right" }}>
-              <div>
-                <span className="text-secondary" style={{ fontSize: "12px", display: "block" }}>GASTO EJECUTADO</span>
-                <strong style={{ fontSize: "20px", color: "#10b981" }}>
-                  {project.spent.toLocaleString("es-ES", { style: "currency", currency: "EUR" })}
-                </strong>
-              </div>
-              <div style={{ borderLeft: "1px solid var(--surface-border)", paddingLeft: "20px" }}>
-                <span className="text-secondary" style={{ fontSize: "12px", display: "block" }}>PRESUPUESTO TOTAL</span>
-                <strong style={{ fontSize: "20px", color: "#fff" }}>
-                  {project.budget.toLocaleString("es-ES", { style: "currency", currency: "EUR" })}
-                </strong>
-              </div>
-            </div>
-
-            {/* Generación de Certificación e Informe Completo PDF */}
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "8px" }}>
-              <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", justifyContent: "flex-end" }}>
-                <button
-                  onClick={() => {
-                    setExportingPdf(true);
-                    try {
-                      exportProjectCertificationPDF(project, isPro);
-                      toast("Certificación oficial descargada en PDF", "success");
-                    } catch {
-                      toast("Error al generar la certificación PDF", "error");
-                    } finally {
-                      setExportingPdf(false);
-                    }
-                  }}
-                  disabled={exportingPdf}
-                  className="btn-primary"
-                  style={{
-                    padding: "9px 14px",
-                    fontSize: "12px",
-                    fontWeight: "700",
-                    background: isPro 
-                      ? "linear-gradient(135deg, #10b981 0%, #059669 100%)" 
-                      : "linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "6px",
-                    boxShadow: isPro 
-                      ? "0 4px 14px rgba(16, 185, 129, 0.35)" 
-                      : "0 4px 14px rgba(59, 130, 246, 0.35)",
-                    border: "none",
-                    cursor: "pointer",
-                    borderRadius: "9px"
-                  }}
-                >
-                  <span>📜</span>
-                  <span>{exportingPdf ? "Generando..." : isPro ? "Certificación Oficial" : "Certificación (PDF)"}</span>
-                </button>
-
-                <button
-                  onClick={() => {
-                    setExportingFullReport(true);
-                    try {
-                      exportProjectFullReportPDF(project, isPro);
-                      toast("Informe técnico completo descargado en PDF", "success");
-                    } catch {
-                      toast("Error al generar el informe completo", "error");
-                    } finally {
-                      setExportingFullReport(false);
-                    }
-                  }}
-                  disabled={exportingFullReport}
-                  className="btn-primary"
-                  style={{
-                    padding: "9px 14px",
-                    fontSize: "12px",
-                    fontWeight: "700",
-                    background: "linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "6px",
-                    boxShadow: "0 4px 14px rgba(99, 102, 241, 0.35)",
-                    border: "none",
-                    cursor: "pointer",
-                    borderRadius: "9px"
-                  }}
-                >
-                  <span>📊</span>
-                  <span>{exportingFullReport ? "Generando..." : "Informe Completo (PDF)"}</span>
-                </button>
-              </div>
-
-              {!isPro && (
-                <span style={{ fontSize: "11px", color: "#f59e0b", display: "flex", alignItems: "center", gap: "4px" }}>
-                  ⚠️ Copia de prueba con marca de agua (Pasa a PRO para descarga oficial y limpia)
-                </span>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Global Progress */}
-        <div>
-          <div style={{ display: "flex", justifyContent: "space-between", fontSize: "14px", marginBottom: "8px" }}>
-            <span className="text-secondary">Avance Global de la Obra</span>
-            <strong style={{ color: "#fff" }}>{project.progress}% completado</strong>
-          </div>
-          <div style={{ width: "100%", height: "10px", background: "rgba(255,255,255,0.08)", borderRadius: "999px", overflow: "hidden" }}>
-            <div style={{ width: `${project.progress}%`, height: "100%", background: "linear-gradient(90deg, #3b82f6, #60a5fa)", borderRadius: "999px" }} />
-          </div>
+          {!isPro && <p className="text-secondary" style={{ margin: "12px 0 0", fontSize: "14px" }}>En la prueba, los PDF llevan marca de agua.</p>}
         </div>
       </div>
 
-      {/* Tabs Navigation */}
-      <div style={{ display: "flex", gap: "8px", borderBottom: "1px solid var(--surface-border)", marginBottom: "32px", overflowX: "auto", WebkitOverflowScrolling: "touch", paddingBottom: "4px" }}>
-        <button
-          onClick={() => setActiveTab("hitos")}
-          style={{
-            flexShrink: 0,
-            whiteSpace: "nowrap",
-            padding: "10px 16px",
-            fontSize: "14px",
-            fontWeight: "600",
-            color: activeTab === "hitos" ? "white" : "var(--text-secondary)",
-            borderBottom: activeTab === "hitos" ? "2px solid var(--accent-primary)" : "2px solid transparent",
-            display: "flex",
-            alignItems: "center",
-            gap: "8px"
-          }}
-        >
-          <span>🎯</span>
-          <span>Hitos y Cronograma ({project.milestones.length})</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab("diario")}
-          style={{
-            flexShrink: 0,
-            whiteSpace: "nowrap",
-            padding: "10px 16px",
-            fontSize: "14px",
-            fontWeight: "600",
-            color: activeTab === "diario" ? "white" : "var(--text-secondary)",
-            borderBottom: activeTab === "diario" ? "2px solid var(--accent-primary)" : "2px solid transparent",
-            display: "flex",
-            alignItems: "center",
-            gap: "8px"
-          }}
-        >
-          <span>📋</span>
-          <span>Diario de Obra ({project.dailyReports.length})</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab("incidencias")}
-          style={{
-            flexShrink: 0,
-            whiteSpace: "nowrap",
-            padding: "10px 16px",
-            fontSize: "14px",
-            fontWeight: "600",
-            color: activeTab === "incidencias" ? "white" : "var(--text-secondary)",
-            borderBottom: activeTab === "incidencias" ? "2px solid var(--accent-primary)" : "2px solid transparent",
-            display: "flex",
-            alignItems: "center",
-            gap: "8px"
-          }}
-        >
-          <span>⚠️</span>
-          <span>Incidencias ({project.incidents.length})</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab("gastos")}
-          style={{
-            flexShrink: 0,
-            whiteSpace: "nowrap",
-            padding: "10px 16px",
-            fontSize: "14px",
-            fontWeight: "600",
-            color: activeTab === "gastos" ? "white" : "var(--text-secondary)",
-            borderBottom: activeTab === "gastos" ? "2px solid var(--accent-primary)" : "2px solid transparent",
-            display: "flex",
-            alignItems: "center",
-            gap: "8px"
-          }}
-        >
-          <span>💶</span>
-          <span>Gastos y Partidas ({project.expenses.length})</span>
-        </button>
+      <div className="pestanas" role="tablist" aria-label="Apartados de la obra">
+        {([["hitos", "Hitos", project.milestones.length], ["diario", "Partes", project.dailyReports.length], ["incidencias", "Incidencias", project.incidents.length], ["gastos", "Gastos", project.expenses.length]] as const).map(([k, texto, n]) => (
+          <button key={k} type="button" role="tab" aria-selected={activeTab === k} onClick={() => setActiveTab(k)}>{texto} {n}</button>
+        ))}
       </div>
 
       {/* TAB 1: HITOS */}
       {activeTab === "hitos" && (
         <div className="dashboard-two-column-grid">
           <div>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px", flexWrap: "wrap", gap: "10px" }}>
-              <h2 style={{ fontSize: "18px", margin: 0, fontWeight: "700" }}>Fases y Certificaciones Constructivas</h2>
-              <div style={{ display: "flex", gap: "6px", background: "rgba(255,255,255,0.06)", padding: "4px", borderRadius: "8px", border: "1px solid var(--surface-border)" }}>
-                <button
-                  type="button"
-                  onClick={() => setMilestoneViewMode("list")}
-                  style={{
-                    padding: "5px 12px",
-                    fontSize: "12px",
-                    fontWeight: "600",
-                    borderRadius: "6px",
-                    border: "none",
-                    cursor: "pointer",
-                    background: milestoneViewMode === "list" ? "var(--accent-primary)" : "transparent",
-                    color: milestoneViewMode === "list" ? "#fff" : "var(--text-secondary)"
-                  }}
-                >
-                  📋 Lista
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMilestoneViewMode("gantt")}
-                  style={{
-                    padding: "5px 12px",
-                    fontSize: "12px",
-                    fontWeight: "600",
-                    borderRadius: "6px",
-                    border: "none",
-                    cursor: "pointer",
-                    background: milestoneViewMode === "gantt" ? "var(--accent-primary)" : "transparent",
-                    color: milestoneViewMode === "gantt" ? "#fff" : "var(--text-secondary)"
-                  }}
-                >
-                  📊 Diagrama Gantt
-                </button>
-              </div>
-            </div>
-
+            <h2 className="panel-tit" style={{ marginBottom: "14px" }}>Hitos de la obra</h2>
             {project.milestones.length === 0 ? (
-              <div className="glass-panel" style={{ padding: "32px", textAlign: "center", color: "var(--text-secondary)" }}>
-                No hay hitos en esta obra. Puedes crear las fases personalizadas en el formulario lateral.
-              </div>
-            ) : milestoneViewMode === "gantt" ? (
-              /* GANTT TIMELINE CHART */
-              <div className="glass-panel" style={{ padding: "20px", display: "flex", flexDirection: "column", gap: "16px", overflowX: "auto", WebkitOverflowScrolling: "touch" }}>
-                <div style={{ minWidth: "560px", display: "flex", flexDirection: "column", gap: "16px" }}>
-                {/* Gantt Header Timeline Scale */}
-                <div style={{ display: "grid", gridTemplateColumns: "180px 1fr", gap: "12px", borderBottom: "1px solid var(--surface-border)", paddingBottom: "10px", alignItems: "center" }}>
-                  <span style={{ fontSize: "11px", fontWeight: "700", color: "var(--text-secondary)", textTransform: "uppercase" }}>Fase / Capítulo</span>
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", textAlign: "center", fontSize: "11px", color: "var(--text-secondary)", fontWeight: "600" }}>
-                    <span>Fase I · Inicio</span>
-                    <span>Fase II · Estructura</span>
-                    <span>Fase III · Instalaciones</span>
-                    <span>Fase IV · Acabados</span>
-                  </div>
-                </div>
-
-                {/* Gantt Rows */}
-                <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-                  {project.milestones.map((m: any, idx: number) => {
-                    const totalM = project.milestones.length;
-                    const spanWidth = Math.max(25, Math.min(100, Math.round(100 / Math.max(1, totalM - 0.5))));
-                    const leftOffset = Math.round((idx / Math.max(1, totalM)) * 75);
-
-                    return (
-                      <div key={m.id} style={{ display: "grid", gridTemplateColumns: "180px 1fr", gap: "12px", alignItems: "center" }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: "8px", overflow: "hidden" }}>
-                          <input 
-                            type="checkbox" 
-                            checked={m.completed}
-                            onChange={() => handleToggleMilestone(m.id)}
-                            style={{ width: "16px", height: "16px", cursor: "pointer", accentColor: "#10b981", flexShrink: 0 }}
-                          />
-                          <span style={{ 
-                            fontSize: "13px", 
-                            fontWeight: "600", 
-                            color: m.completed ? "#94a3b8" : "#fff",
-                            textDecoration: m.completed ? "line-through" : "none",
-                            whiteSpace: "nowrap",
-                            overflow: "hidden",
-                            textOverflow: "ellipsis"
-                          }}>
-                            {idx + 1}. {m.title}
-                          </span>
-                        </div>
-
-                        {/* Visual Timeline Bar */}
-                        <div style={{ position: "relative", height: "28px", background: "rgba(255,255,255,0.03)", borderRadius: "6px", border: "1px solid rgba(255,255,255,0.06)", overflow: "hidden" }}>
-                          <div 
-                            style={{
-                              position: "absolute",
-                              left: `${leftOffset}%`,
-                              width: `${spanWidth}%`,
-                              height: "100%",
-                              borderRadius: "5px",
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              fontSize: "11px",
-                              fontWeight: "700",
-                              transition: "all 0.3s ease",
-                              background: m.completed 
-                                ? "linear-gradient(90deg, #10b981 0%, #059669 100%)" 
-                                : "linear-gradient(90deg, rgba(59, 130, 246, 0.6) 0%, rgba(99, 102, 241, 0.8) 100%)",
-                              color: "#fff",
-                              boxShadow: m.completed ? "0 2px 8px rgba(16, 185, 129, 0.4)" : "0 2px 8px rgba(59, 130, 246, 0.3)"
-                            }}
-                          >
-                            {m.completed ? "✓ Certificado" : "En curso"}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Gantt Summary Footer */}
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: "1px solid var(--surface-border)", paddingTop: "12px", marginTop: "6px", flexWrap: "wrap", gap: "10px", fontSize: "12px" }}>
-                  <div style={{ display: "flex", gap: "16px", color: "var(--text-secondary)" }}>
-                    <span>Total fases: <strong style={{ color: "#fff" }}>{project.milestones.length}</strong></span>
-                    <span>Completadas: <strong style={{ color: "#10b981" }}>{project.milestones.filter((m: any) => m.completed).length}</strong></span>
-                    <span>Pendientes: <strong style={{ color: "#f59e0b" }}>{project.milestones.filter((m: any) => !m.completed).length}</strong></span>
-                  </div>
-                  <span style={{ color: "#60a5fa", fontWeight: "600" }}>
-                    Cronograma sincronizado con el avance físico ({project.progress}%)
-                  </span>
-                </div>
-                </div>
-              </div>
+              <div className="glass-panel" style={{ padding: "28px" }}><p className="text-secondary" style={{ margin: 0 }}>No hay hitos. Añade el primero.</p></div>
             ) : (
-              /* LIST VIEW */
-              <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+              <div style={{ display: "grid", gap: "10px" }}>
                 {project.milestones.map((m: any) => (
-                  <div 
-                    key={m.id}
-                    className="glass-panel"
-                    style={{
-                      padding: "16px 20px",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "16px",
-                      borderLeft: m.completed ? "4px solid #10b981" : "4px solid rgba(255,255,255,0.15)"
-                    }}
-                  >
-                    <input 
-                      type="checkbox" 
-                      checked={m.completed}
-                      onChange={() => handleToggleMilestone(m.id)}
-                      style={{ width: "20px", height: "20px", cursor: "pointer", accentColor: "var(--accent-primary)" }}
-                    />
-                    <div style={{ flex: 1 }}>
-                      <div style={{ 
-                        fontSize: "15px", 
-                        fontWeight: "600", 
-                        color: m.completed ? "#94a3b8" : "#fff",
-                        textDecoration: m.completed ? "line-through" : "none" 
-                      }}>
-                        {m.title}
-                      </div>
-                      {m.description && (
-                        <div style={{ fontSize: "13px", color: "var(--text-secondary)", marginTop: "2px" }}>
-                          {m.description}
-                        </div>
-                      )}
-                    </div>
-                    {m.completed && (
-                      <span style={{ fontSize: "12px", color: "#10b981", background: "rgba(16, 185, 129, 0.15)", padding: "4px 8px", borderRadius: "6px" }}>
-                        ✓ Certificado
-                      </span>
-                    )}
-                    <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
-                      <button
-                        onClick={() => setEditingMilestone(m)}
-                        title="Editar hito"
-                        style={{
-                          background: "rgba(255,255,255,0.06)",
-                          border: "1px solid var(--surface-border)",
-                          color: "var(--text-secondary)",
-                          borderRadius: "6px",
-                          padding: "5px 8px",
-                          fontSize: "12px",
-                          cursor: "pointer"
-                        }}
-                      >
-                        ✏️
-                      </button>
-                      <button
-                        onClick={() => handleDeleteMilestone(m.id)}
-                        title="Eliminar hito"
-                        style={{
-                          background: "rgba(239, 68, 68, 0.1)",
-                          border: "1px solid rgba(239, 68, 68, 0.25)",
-                          color: "#f87171",
-                          borderRadius: "6px",
-                          padding: "5px 8px",
-                          fontSize: "12px",
-                          cursor: "pointer"
-                        }}
-                      >
-                        🗑️
-                      </button>
-                    </div>
+                  <div key={m.id} className="hito">
+                    <input type="checkbox" id={`hito-${m.id}`} checked={m.completed} onChange={() => handleToggleMilestone(m.id)} />
+                    <label htmlFor={`hito-${m.id}`} style={{ flex: 1, minWidth: 0, fontSize: "16px", lineHeight: 1.35, cursor: "pointer" }}>
+                      <b style={{ fontWeight: 600 }}>{m.title}</b>
+                      {m.description && <span className="text-secondary" style={{ display: "block", fontSize: "14px" }}>{m.description}</span>}
+                      {m.completed && <span style={{ display: "block", fontSize: "14px", color: "var(--ok)" }}>Terminado{m.completedAt ? ` el ${fecha(m.completedAt)}` : ""}</span>}
+                    </label>
+                    <span style={{ display: "flex" }}>
+                      <button type="button" className="icono-btn" aria-label={`Editar ${m.title}`} onClick={() => setEditingMilestone(m)}><Icono n="editar" /></button>
+                      <button type="button" className="icono-btn mal" aria-label={`Eliminar ${m.title}`} onClick={() => handleDeleteMilestone(m.id)}><Icono n="borrar" /></button>
+                    </span>
                   </div>
                 ))}
               </div>
@@ -995,29 +544,27 @@ export default function ProjectDetailsClient({
 
           <div>
             <div className="glass-panel" style={{ padding: "24px" }}>
-              <h3 style={{ fontSize: "16px", margin: "0 0 16px 0", fontWeight: "700" }}>Añadir Nuevo Hito</h3>
+              <h3 style={{ fontSize: "16px", margin: "0 0 16px 0", fontWeight: "700" }}>Nuevo hito</h3>
               <form onSubmit={handleAddMilestone} style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
                 <div>
-                  <label style={{ display: "block", fontSize: "12px", color: "var(--text-secondary)", marginBottom: "4px" }}>Título del Hito *</label>
-                  <input 
+                  <label htmlFor="proj-1" className="campo">Hito *</label>
+                  <input id="proj-1" 
                     type="text" 
                     name="title" 
                     required 
-                    placeholder="Ej: Montaje de carpintería exterior"
-                    style={{ width: "100%", padding: "8px 12px", borderRadius: "6px", border: "1px solid var(--surface-border)", background: "rgba(255,255,255,0.05)", color: "#fff", outline: "none" }}
+                    placeholder="Ej.: Montaje de carpintería exterior"
                   />
                 </div>
                 <div>
-                  <label style={{ display: "block", fontSize: "12px", color: "var(--text-secondary)", marginBottom: "4px" }}>Notas / Descripción</label>
-                  <textarea 
+                  <label htmlFor="proj-2" className="campo">Notas</label>
+                  <textarea id="proj-2" 
                     name="description" 
                     rows={2}
                     placeholder="Detalles técnicos o fecha prevista..."
-                    style={{ width: "100%", padding: "8px 12px", borderRadius: "6px", border: "1px solid var(--surface-border)", background: "rgba(255,255,255,0.05)", color: "#fff", outline: "none", resize: "none" }}
                   />
                 </div>
                 <button type="submit" disabled={loading} className="btn-primary" style={{ padding: "10px", fontSize: "14px", width: "100%" }}>
-                  {loading ? "Guardando..." : "+ Agregar Hito"}
+                  {loading ? "Guardando..." : "Añadir hito"}
                 </button>
               </form>
             </div>
@@ -1029,134 +576,53 @@ export default function ProjectDetailsClient({
       {activeTab === "diario" && (
         <div className="dashboard-two-column-grid">
           <div>
-            <h2 style={{ fontSize: "18px", margin: "0 0 16px 0", fontWeight: "700" }}>Bitácora de Partes Diarios</h2>
+            <h2 className="panel-tit" style={{ marginBottom: "14px" }}>Partes diarios</h2>
             {project.dailyReports.length === 0 ? (
-              <div className="glass-panel" style={{ padding: "32px", textAlign: "center", color: "var(--text-secondary)" }}>
-                No hay partes diarios creados todavía. Utiliza el formulario lateral para registrar el parte de hoy.
-              </div>
-            ) : (
-              <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-                {project.dailyReports.map((r: any) => (
-                  <div key={r.id} className="glass-panel" style={{ padding: "20px 24px" }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px", flexWrap: "wrap", gap: "10px" }}>
-                      <h4 style={{ margin: 0, fontSize: "16px", color: "#fff" }}>{r.title}</h4>
-                      <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
-                        <div style={{ display: "flex", gap: "10px", fontSize: "12px", color: "var(--text-secondary)" }}>
-                          <span>🌤️ {r.weather || "Normal"}</span>
-                          <span>👷 {r.workersCount} operarios</span>
-                          <span>📅 {new Date(r.createdAt).toLocaleDateString("es-ES")}</span>
-                        </div>
-                        <div style={{ display: "flex", gap: "6px" }}>
-                          <button
-                            onClick={() => {
-                              try {
-                                exportSingleDailyReportPDF({
-                                  projectName: project.name,
-                                  projectLocation: project.location,
-                                  clientName: project.clientName,
-                                  report: r,
-                                }, isPro);
-                                toast("Parte diario descargado en PDF", "success");
-                              } catch {
-                                toast("Error al generar el PDF del parte", "error");
-                              }
-                            }}
-                            title="Descargar este parte en PDF"
-                            style={{ 
-                              background: "rgba(16, 185, 129, 0.12)", 
-                              border: "1px solid rgba(16, 185, 129, 0.3)", 
-                              color: "#10b981", 
-                              borderRadius: "6px", 
-                              padding: "4px 8px", 
-                              fontSize: "12px", 
-                              cursor: "pointer",
-                              display: "flex",
-                              alignItems: "center",
-                              gap: "4px"
-                            }}
-                          >
-                            <span>📄</span>
-                            <span>PDF</span>
-                          </button>
-                          <button
-                            onClick={() => {
-                              setEditingDailyReport(r);
-                              setEditReportImage(r.imageUrl || null);
-                              setEditReportSignature(r.signatureUrl || null);
-                            }}
-                            title="Editar parte"
-                            style={{ background: "rgba(255,255,255,0.06)", border: "1px solid var(--surface-border)", color: "var(--text-secondary)", borderRadius: "6px", padding: "4px 8px", fontSize: "12px", cursor: "pointer" }}
-                          >
-                            ✏️
-                          </button>
-                          <button
-                            onClick={() => handleDeleteDailyReport(r.id)}
-                            title="Eliminar parte"
-                            style={{ background: "rgba(239, 68, 68, 0.1)", border: "1px solid rgba(239, 68, 68, 0.25)", color: "#f87171", borderRadius: "6px", padding: "4px 8px", fontSize: "12px", cursor: "pointer" }}
-                          >
-                            🗑️
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                    <p style={{ margin: 0, fontSize: "14px", lineHeight: "1.6", color: "var(--text-secondary)", whiteSpace: "pre-line" }}>
-                      {r.notes}
-                    </p>
-                    {r.imageUrl && (
-                      <div style={{ marginTop: "14px", display: "flex", alignItems: "center", gap: "12px" }}>
-                        <img 
-                          src={r.imageUrl} 
-                          alt={r.title} 
-                          onClick={() => setPreviewModalImage(r.imageUrl)}
-                          style={{ 
-                            width: "140px", 
-                            height: "90px", 
-                            objectFit: "cover", 
-                            borderRadius: "8px", 
-                            border: "1px solid var(--surface-border)",
-                            cursor: "pointer",
-                            boxShadow: "0 4px 12px rgba(0,0,0,0.3)"
-                          }} 
-                        />
-                        <div style={{ fontSize: "12px", color: "var(--text-secondary)" }}>
-                          <strong style={{ color: "#fff", display: "block" }}>📷 Foto a pie de obra</strong>
-                          <span>Haz clic para ver a tamaño completo</span>
-                        </div>
-                      </div>
-                    )}
-                    {r.signatureUrl && (
-                      <div style={{ marginTop: "12px", display: "flex", alignItems: "center", gap: "10px", background: "rgba(37, 99, 235, 0.08)", border: "1px solid rgba(37, 99, 235, 0.2)", borderRadius: "8px", padding: "6px 12px", width: "fit-content" }}>
-                        <img src={r.signatureUrl} alt="Firma digital" style={{ height: "26px", objectFit: "contain", background: "#fff", borderRadius: "4px", padding: "2px 6px" }} />
-                        <span style={{ fontSize: "11px", color: "#60a5fa", fontWeight: "600" }}>✓ Firmado digitalmente a pie de obra</span>
-                      </div>
-                    )}
+              <div className="glass-panel" style={{ padding: "28px" }}><p className="text-secondary" style={{ margin: 0 }}>Aún no hay partes. Guarda el de hoy.</p></div>
+            ) : project.dailyReports.map((r: any) => (
+              <article key={r.id} className="glass-panel apunte">
+                <div className="arriba">
+                  <div>
+                    <h3>{r.title}</h3>
+                    <small>{[fecha(r.createdAt), r.weather, `${r.workersCount} ${r.workersCount === 1 ? "operario" : "operarios"}`].filter(Boolean).join(" · ")}</small>
                   </div>
-                ))}
-              </div>
-            )}
+                  <span className="botones">
+                    <button type="button" className="icono-btn" aria-label={`Descargar en PDF: ${r.title}`} title="Descargar en PDF" onClick={() => {
+                      try {
+                        exportSingleDailyReportPDF({ projectName: project.name, projectLocation: project.location, clientName: project.clientName, report: r }, isPro);
+                        toast("Parte descargado", "success");
+                      } catch { toast("No se ha podido crear el PDF", "error"); }
+                    }}><Icono n="descargar" /></button>
+                    <button type="button" className="icono-btn" aria-label={`Editar ${r.title}`} title="Editar" onClick={() => { setEditingDailyReport(r); setEditReportImage(r.imageUrl || null); setEditReportSignature(r.signatureUrl || null); }}><Icono n="editar" /></button>
+                    <button type="button" className="icono-btn mal" aria-label={`Eliminar ${r.title}`} title="Eliminar" onClick={() => handleDeleteDailyReport(r.id)}><Icono n="borrar" /></button>
+                  </span>
+                </div>
+                <p>{r.notes}</p>
+                {r.imageUrl && <button type="button" className="foto" aria-label="Ver la foto en grande" onClick={() => setPreviewModalImage(r.imageUrl)}><img src={r.imageUrl} alt={`Foto del parte: ${r.title}`} /></button>}
+                {r.signatureUrl && <div className="firmado"><img src={r.signatureUrl} alt="Firma del parte" />Firmado en obra</div>}
+              </article>
+            ))}
           </div>
 
           <div>
             <div className="glass-panel" style={{ padding: "24px" }}>
-              <h3 style={{ fontSize: "16px", margin: "0 0 16px 0", fontWeight: "700" }}>Registrar Parte Diario</h3>
+              <h3 style={{ fontSize: "16px", margin: "0 0 16px 0", fontWeight: "700" }}>Nuevo parte</h3>
               <form onSubmit={handleAddDailyReport} style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
                 <div>
-                  <label style={{ display: "block", fontSize: "12px", color: "var(--text-secondary)", marginBottom: "4px" }}>Resumen del Día *</label>
-                  <input 
+                  <label htmlFor="proj-3" className="campo">Resumen del día *</label>
+                  <input id="proj-3" 
                     type="text" 
                     name="title" 
                     required 
-                    placeholder="Ej: Hormigonado de pilares planta 2"
-                    style={{ width: "100%", padding: "8px 12px", borderRadius: "6px", border: "1px solid var(--surface-border)", background: "rgba(255,255,255,0.05)", color: "#fff", outline: "none" }}
+                    placeholder="Ej.: Hormigonado de pilares planta 2"
                   />
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
                   <div>
-                    <label style={{ display: "block", fontSize: "12px", color: "var(--text-secondary)", marginBottom: "4px" }}>Clima</label>
-                    <select 
+                    <label htmlFor="proj-4" className="campo">Clima</label>
+                    <select id="proj-4" 
                       name="weather" 
                       defaultValue="Soleado"
-                      style={{ width: "100%", padding: "8px 12px", borderRadius: "6px", border: "1px solid var(--surface-border)", background: "rgba(0,0,0,0.3)", color: "#fff", outline: "none" }}
                     >
                       <option value="Soleado">Soleado</option>
                       <option value="Nublado">Nublado</option>
@@ -1165,30 +631,28 @@ export default function ProjectDetailsClient({
                     </select>
                   </div>
                   <div>
-                    <label style={{ display: "block", fontSize: "12px", color: "var(--text-secondary)", marginBottom: "4px" }}>Operarios</label>
-                    <input 
+                    <label htmlFor="proj-5" className="campo">Operarios</label>
+                    <input id="proj-5" 
                       type="number" 
                       name="workersCount" 
-                      defaultValue={12}
-                      style={{ width: "100%", padding: "8px 12px", borderRadius: "6px", border: "1px solid var(--surface-border)", background: "rgba(255,255,255,0.05)", color: "#fff", outline: "none" }}
+                      defaultValue={1} min={0} inputMode="numeric"
                     />
                   </div>
                 </div>
                 <div>
-                  <label style={{ display: "block", fontSize: "12px", color: "var(--text-secondary)", marginBottom: "4px" }}>Bitácora de Trabajos y Observaciones *</label>
-                  <textarea 
+                  <label htmlFor="proj-6" className="campo">Qué se ha hecho *</label>
+                  <textarea id="proj-6" 
                     name="notes" 
                     required
                     rows={4}
                     placeholder="Detalles de avance, recepción de materiales, subcontratas presentes..."
-                    style={{ width: "100%", padding: "8px 12px", borderRadius: "6px", border: "1px solid var(--surface-border)", background: "rgba(255,255,255,0.05)", color: "#fff", outline: "none", resize: "none" }}
                   />
                 </div>
                 <div>
-                  <label style={{ display: "block", fontSize: "12px", color: "var(--text-secondary)", marginBottom: "4px" }}>
-                    📷 Fotografía de Obra (Opcional)
+                  <label htmlFor="proj-7" className="campo">
+                    Foto (opcional)
                   </label>
-                  <input 
+                  <input id="proj-7" 
                     type="file" 
                     accept="image/*" 
                     onChange={async (e) => {
@@ -1206,12 +670,12 @@ export default function ProjectDetailsClient({
                     }}
                     style={{ 
                       width: "100%", 
-                      fontSize: "12px", 
+                      fontSize: "14px", 
                       color: "var(--text-secondary)",
                       padding: "8px",
                       borderRadius: "6px",
                       border: "1px dashed var(--surface-border)",
-                      background: "rgba(255,255,255,0.03)"
+                      background: "var(--relleno)"
                     }} 
                   />
                   {reportImage && (
@@ -1224,39 +688,39 @@ export default function ProjectDetailsClient({
                       <button
                         type="button"
                         onClick={() => setReportImage(null)}
-                        style={{ position: "absolute", top: "-6px", right: "-6px", background: "#ef4444", color: "#fff", border: "none", borderRadius: "50%", width: "18px", height: "18px", fontSize: "11px", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
+                        style={{ position: "absolute", top: "-6px", right: "-6px", background: "var(--mal-fondo)", color: "#fff", border: "none", borderRadius: "50%", width: "18px", height: "18px", fontSize: "14px", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
                       >
-                        ✕
+                        <Icono n="cerrar" />
                       </button>
                     </div>
                   )}
                 </div>
 
                 <div>
-                  <label style={{ display: "block", fontSize: "12px", color: "var(--text-secondary)", marginBottom: "4px" }}>
-                    ✍️ Validación con Firma Digital (Opcional)
+                  <label className="campo">
+                    Firma (opcional)
                   </label>
                   {reportSignature ? (
-                    <div style={{ display: "flex", alignItems: "center", gap: "12px", background: "rgba(255,255,255,0.04)", padding: "10px", borderRadius: "8px", border: "1px solid var(--surface-border)" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: "12px", background: "var(--relleno)", padding: "10px", borderRadius: "8px", border: "1px solid var(--surface-border)" }}>
                       <img src={reportSignature} alt="Firma" style={{ height: "36px", background: "#fff", borderRadius: "4px", padding: "2px 8px" }} />
-                      <div style={{ flex: 1, fontSize: "12px", color: "#10b981", fontWeight: "600" }}>✓ Firma guardada</div>
-                      <button type="button" onClick={() => setReportSignature(null)} style={{ color: "#f87171", fontSize: "12px", background: "none", border: "none", cursor: "pointer", textDecoration: "underline" }}>Borrar</button>
+                      <div style={{ flex: 1, fontSize: "14px", color: "var(--ok)", fontWeight: "600" }}>Firma guardada</div>
+                      <button type="button" onClick={() => setReportSignature(null)} style={{ color: "var(--mal)", fontSize: "14px", background: "none", border: "none", cursor: "pointer", textDecoration: "underline" }}>Borrar</button>
                     </div>
                   ) : (
                     <button
                       type="button"
                       onClick={() => setShowSignaturePad(true)}
                       className="btn-secondary"
-                      style={{ width: "100%", padding: "9px", fontSize: "13px", gap: "8px", justifyContent: "center" }}
+                      style={{ width: "100%", padding: "9px", fontSize: "14px", gap: "8px", justifyContent: "center" }}
                     >
-                      <span>✍️</span>
+                      <Icono n="firma" />
                       <span>Firmar con el dedo o ratón</span>
                     </button>
                   )}
                 </div>
 
                 <button type="submit" disabled={loading} className="btn-primary" style={{ padding: "10px", fontSize: "14px", width: "100%" }}>
-                  {loading ? "Guardando..." : "Guardar Parte de Obra"}
+                  {loading ? "Guardando..." : "Guardar parte"}
                 </button>
               </form>
             </div>
@@ -1268,97 +732,50 @@ export default function ProjectDetailsClient({
       {activeTab === "incidencias" && (
         <div className="dashboard-two-column-grid">
           <div>
-            <h2 style={{ fontSize: "18px", margin: "0 0 16px 0", fontWeight: "700" }}>Registro de Incidencias</h2>
+            <h2 className="panel-tit" style={{ marginBottom: "14px" }}>Incidencias</h2>
             {project.incidents.length === 0 ? (
-              <div className="glass-panel" style={{ padding: "32px", textAlign: "center", color: "#10b981" }}>
-                ✓ No hay incidencias registradas en esta obra. Todo el trabajo se encuentra conforme al plan.
-              </div>
-            ) : (
-              <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-                {project.incidents.map((inc: any) => (
-                  <div key={inc.id} className="glass-panel" style={{ padding: "20px 24px" }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "8px" }}>
-                      <div>
-                        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                          <h4 style={{ margin: 0, fontSize: "16px", color: "#fff" }}>{inc.title}</h4>
-                          <span style={{
-                            fontSize: "11px",
-                            fontWeight: "700",
-                            padding: "2px 8px",
-                            borderRadius: "4px",
-                            background: inc.priority === "URGENTE" ? "rgba(239, 68, 68, 0.2)" : "rgba(245, 158, 11, 0.2)",
-                            color: inc.priority === "URGENTE" ? "#f87171" : "#fbbf24"
-                          }}>
-                            {inc.priority}
-                          </span>
-                        </div>
-                        {inc.assignedTo && (
-                          <span style={{ fontSize: "12px", color: "var(--text-secondary)" }}>
-                            Asignado a: {inc.assignedTo}
-                          </span>
-                        )}
-                      </div>
-
-                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                        {inc.status !== "RESUELTA" ? (
-                          <button 
-                            onClick={() => handleResolveIncident(inc.id)}
-                            className="btn-secondary"
-                            style={{ padding: "5px 10px", fontSize: "12px" }}
-                          >
-                            Marcar Resuelta ✓
-                          </button>
-                        ) : (
-                          <span style={{ fontSize: "12px", color: "#10b981", fontWeight: "600" }}>
-                            ✓ Resuelta
-                          </span>
-                        )}
-                        <button
-                          onClick={() => setEditingIncident(inc)}
-                          title="Editar incidencia"
-                          style={{ background: "rgba(255,255,255,0.06)", border: "1px solid var(--surface-border)", color: "var(--text-secondary)", borderRadius: "6px", padding: "4px 8px", fontSize: "12px", cursor: "pointer" }}
-                        >
-                          ✏️
-                        </button>
-                        <button
-                          onClick={() => handleDeleteIncident(inc.id)}
-                          title="Eliminar incidencia"
-                          style={{ background: "rgba(239, 68, 68, 0.1)", border: "1px solid rgba(239, 68, 68, 0.25)", color: "#f87171", borderRadius: "6px", padding: "4px 8px", fontSize: "12px", cursor: "pointer" }}
-                        >
-                          🗑️
-                        </button>
-                      </div>
-                    </div>
-                    <p style={{ margin: 0, fontSize: "14px", color: "var(--text-secondary)", lineHeight: "1.5" }}>
-                      {inc.description}
-                    </p>
+              <div className="glass-panel" style={{ padding: "28px" }}><p className="text-secondary" style={{ margin: 0 }}>No hay incidencias en esta obra.</p></div>
+            ) : project.incidents.map((inc: any) => (
+              <article key={inc.id} className="glass-panel apunte">
+                <div className="arriba">
+                  <div>
+                    <h3>{inc.title}</h3>
+                    <small>{[fecha(inc.createdAt), inc.assignedTo && `A cargo de ${inc.assignedTo}`].filter(Boolean).join(" · ")}</small>
                   </div>
-                ))}
-              </div>
-            )}
+                  <span className="botones">
+                    <button type="button" className="icono-btn" aria-label={`Editar ${inc.title}`} title="Editar" onClick={() => setEditingIncident(inc)}><Icono n="editar" /></button>
+                    <button type="button" className="icono-btn mal" aria-label={`Eliminar ${inc.title}`} title="Eliminar" onClick={() => handleDeleteIncident(inc.id)}><Icono n="borrar" /></button>
+                  </span>
+                </div>
+                <p>{inc.description}</p>
+                <div className="abajo">
+                  <span className={`etq ${inc.status === "RESUELTA" ? "ok" : inc.status === "ABIERTA" ? "mal" : "aviso"}`}>{inc.status === "RESUELTA" ? "Resuelta" : inc.status === "ABIERTA" ? "Abierta" : "En proceso"}</span>
+                  {inc.status !== "RESUELTA" && <span className={`etq ${inc.priority === "URGENTE" || inc.priority === "ALTA" ? "mal" : ""}`}>Prioridad {String(inc.priority).toLowerCase()}</span>}
+                  {inc.status !== "RESUELTA" && <button type="button" className="btn-secondary" onClick={() => handleResolveIncident(inc.id)}><Icono n="bien" />Marcar resuelta</button>}
+                </div>
+              </article>
+            ))}
           </div>
 
           <div>
             <div className="glass-panel" style={{ padding: "24px" }}>
-              <h3 style={{ fontSize: "16px", margin: "0 0 16px 0", fontWeight: "700" }}>Reportar Incidencia</h3>
+              <h3 style={{ fontSize: "16px", margin: "0 0 16px 0", fontWeight: "700" }}>Nueva incidencia</h3>
               <form onSubmit={handleAddIncident} style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
                 <div>
-                  <label style={{ display: "block", fontSize: "12px", color: "var(--text-secondary)", marginBottom: "4px" }}>Título *</label>
-                  <input 
+                  <label htmlFor="proj-8" className="campo">Título *</label>
+                  <input id="proj-8" 
                     type="text" 
                     name="title" 
                     required 
-                    placeholder="Ej: Fisura en muro de contención"
-                    style={{ width: "100%", padding: "8px 12px", borderRadius: "6px", border: "1px solid var(--surface-border)", background: "rgba(255,255,255,0.05)", color: "#fff", outline: "none" }}
+                    placeholder="Ej.: Fisura en muro de contención"
                   />
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
                   <div>
-                    <label style={{ display: "block", fontSize: "12px", color: "var(--text-secondary)", marginBottom: "4px" }}>Prioridad</label>
-                    <select 
+                    <label htmlFor="proj-9" className="campo">Prioridad</label>
+                    <select id="proj-9" 
                       name="priority" 
                       defaultValue="MEDIA"
-                      style={{ width: "100%", padding: "8px 12px", borderRadius: "6px", border: "1px solid var(--surface-border)", background: "rgba(0,0,0,0.3)", color: "#fff", outline: "none" }}
                     >
                       <option value="BAJA">Baja</option>
                       <option value="MEDIA">Media</option>
@@ -1367,27 +784,25 @@ export default function ProjectDetailsClient({
                     </select>
                   </div>
                   <div>
-                    <label style={{ display: "block", fontSize: "12px", color: "var(--text-secondary)", marginBottom: "4px" }}>Asignado a</label>
-                    <input 
+                    <label htmlFor="proj-10" className="campo">A cargo de</label>
+                    <input id="proj-10" 
                       type="text" 
                       name="assignedTo" 
                       placeholder="Jefe de Obra / Cuadrilla"
-                      style={{ width: "100%", padding: "8px 12px", borderRadius: "6px", border: "1px solid var(--surface-border)", background: "rgba(255,255,255,0.05)", color: "#fff", outline: "none" }}
                     />
                   </div>
                 </div>
                 <div>
-                  <label style={{ display: "block", fontSize: "12px", color: "var(--text-secondary)", marginBottom: "4px" }}>Descripción del Problema *</label>
-                  <textarea 
+                  <label htmlFor="proj-11" className="campo">Qué pasa *</label>
+                  <textarea id="proj-11" 
                     name="description" 
                     required
                     rows={3}
-                    placeholder="Causa observada, impacto en el cronograma, acción correctiva requerida..."
-                    style={{ width: "100%", padding: "8px 12px", borderRadius: "6px", border: "1px solid var(--surface-border)", background: "rgba(255,255,255,0.05)", color: "#fff", outline: "none", resize: "none" }}
+                    placeholder="Dónde está y qué hace falta para arreglarlo"
                   />
                 </div>
                 <button type="submit" disabled={loading} className="btn-primary" style={{ padding: "10px", fontSize: "14px", width: "100%" }}>
-                  {loading ? "Registrando..." : "Registrar Incidencia"}
+                  {loading ? "Registrando..." : "Guardar incidencia"}
                 </button>
               </form>
             </div>
@@ -1399,99 +814,59 @@ export default function ProjectDetailsClient({
       {activeTab === "gastos" && (
         <div className="dashboard-two-column-grid">
           <div>
-            <h2 style={{ fontSize: "18px", margin: "0 0 16px 0", fontWeight: "700" }}>Partidas y Compras de la Obra</h2>
-            {project.expenses.length === 0 ? (
-              <div className="glass-panel" style={{ padding: "32px", textAlign: "center", color: "var(--text-secondary)" }}>
-                No hay compras o gastos imputados a esta obra aún.
-              </div>
-            ) : (
-              <div className="glass-panel table-responsive" style={{ padding: "20px" }}>
-                <table style={{ width: "100%", minWidth: "550px", borderCollapse: "collapse", textAlign: "left", fontSize: "14px" }}>
-                  <thead>
-                    <tr style={{ borderBottom: "1px solid var(--surface-border)" }}>
-                      <th style={{ padding: "10px", color: "var(--text-secondary)" }}>Concepto</th>
-                      <th style={{ padding: "10px", color: "var(--text-secondary)" }}>Categoría</th>
-                      <th style={{ padding: "10px", color: "var(--text-secondary)" }}>Proveedor</th>
-                      <th style={{ padding: "10px", color: "var(--text-secondary)" }}>Estado</th>
-                      <th style={{ padding: "10px", color: "var(--text-secondary)", textAlign: "right" }}>Importe</th>
-                      <th style={{ padding: "10px", color: "var(--text-secondary)", textAlign: "center" }}>Acciones</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {project.expenses.map((e: any) => (
-                      <tr key={e.id} style={{ borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
-                        <td style={{ padding: "12px 10px", fontWeight: "600", color: "#fff" }}>{e.concept}</td>
-                        <td style={{ padding: "12px 10px", color: "var(--text-secondary)", fontSize: "13px" }}>{e.category}</td>
-                        <td style={{ padding: "12px 10px", color: "var(--text-secondary)", fontSize: "13px" }}>{e.supplier || "-"}</td>
-                        <td style={{ padding: "12px 10px" }}>
-                          <span style={{ fontSize: "11px", padding: "2px 8px", borderRadius: "4px", background: "rgba(16, 185, 129, 0.15)", color: "#10b981" }}>
-                            {e.status}
-                          </span>
-                        </td>
-                        <td style={{ padding: "12px 10px", textAlign: "right", fontWeight: "700", color: "#fff" }}>
-                          {e.amount.toLocaleString("es-ES", { style: "currency", currency: "EUR" })}
-                        </td>
-                        <td style={{ padding: "12px 10px", textAlign: "center" }}>
-                          <div style={{ display: "inline-flex", gap: "6px" }}>
-                            <button
-                              onClick={() => setEditingExpense(e)}
-                              title="Editar gasto"
-                              style={{ background: "rgba(255,255,255,0.06)", border: "1px solid var(--surface-border)", color: "var(--text-secondary)", borderRadius: "6px", padding: "4px 8px", fontSize: "12px", cursor: "pointer" }}
-                            >
-                              ✏️
-                            </button>
-                            <button
-                              onClick={() => handleDeleteExpense(e.id)}
-                              title="Eliminar gasto"
-                              style={{ background: "rgba(239, 68, 68, 0.1)", border: "1px solid rgba(239, 68, 68, 0.25)", color: "#f87171", borderRadius: "6px", padding: "4px 8px", fontSize: "12px", cursor: "pointer" }}
-                            >
-                              🗑️
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+            <h2 className="panel-tit" style={{ marginBottom: "14px" }}>Gastos de la obra</h2>
+            <div className="glass-panel" style={{ padding: "20px 22px" }}>
+              {project.expenses.length === 0 ? <p className="text-secondary" style={{ margin: 0 }}>Aún no has apuntado gastos en esta obra.</p> : (
+                <ul className="lista-lineas">
+                  {project.expenses.map((e: any) => (
+                    <li key={e.id} className="gasto">
+                      <span><b>{e.concept}</b><br /><small>{[PARTIDAS[e.category] ?? e.category, e.supplier].filter(Boolean).join(" · ")}</small></span>
+                      <span style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                        <span className="importe"><b>{euros(e.amount)}</b><span className={`etq ${e.status === "PAGADO" ? "ok" : "aviso"}`}>{e.status === "PAGADO" ? "Pagado" : e.status === "PENDIENTE" ? "Pendiente" : "En revisión"}</span></span>
+                        <span className="botones">
+                          <button type="button" className="icono-btn" aria-label={`Editar ${e.concept}`} title="Editar" onClick={() => setEditingExpense(e)}><Icono n="editar" /></button>
+                          <button type="button" className="icono-btn mal" aria-label={`Eliminar ${e.concept}`} title="Eliminar" onClick={() => handleDeleteExpense(e.id)}><Icono n="borrar" /></button>
+                        </span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </div>
 
           <div>
             <div className="glass-panel" style={{ padding: "24px" }}>
-              <h3 style={{ fontSize: "16px", margin: "0 0 16px 0", fontWeight: "700" }}>Registrar Gasto o Albarán</h3>
+              <h3 style={{ fontSize: "16px", margin: "0 0 16px 0", fontWeight: "700" }}>Nuevo gasto</h3>
               <form onSubmit={handleAddExpense} style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
                 <div>
-                  <label style={{ display: "block", fontSize: "12px", color: "var(--text-secondary)", marginBottom: "4px" }}>Concepto *</label>
-                  <input 
+                  <label htmlFor="proj-12" className="campo">Concepto *</label>
+                  <input id="proj-12" 
                     type="text" 
                     name="concept" 
                     required 
-                    placeholder="Ej: Suministro de hormigón HA-25"
-                    style={{ width: "100%", padding: "8px 12px", borderRadius: "6px", border: "1px solid var(--surface-border)", background: "rgba(255,255,255,0.05)", color: "#fff", outline: "none" }}
+                    placeholder="Ej.: Suministro de hormigón HA-25"
                   />
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
                   <div>
-                    <label style={{ display: "block", fontSize: "12px", color: "var(--text-secondary)", marginBottom: "4px" }}>Importe (€) *</label>
-                    <input 
+                    <label htmlFor="proj-13" className="campo">Importe (€) *</label>
+                    <input id="proj-13" 
                       type="number" 
                       name="amount" 
                       required 
                       step="0.01" 
                       placeholder="1850"
-                      style={{ width: "100%", padding: "8px 12px", borderRadius: "6px", border: "1px solid var(--surface-border)", background: "rgba(255,255,255,0.05)", color: "#fff", outline: "none" }}
                     />
                   </div>
                   <div>
-                    <label style={{ display: "block", fontSize: "12px", color: "var(--text-secondary)", marginBottom: "4px" }}>Categoría</label>
-                    <select 
+                    <label htmlFor="proj-14" className="campo">Categoría</label>
+                    <select id="proj-14" 
                       name="category" 
                       defaultValue="MATERIALES"
-                      style={{ width: "100%", padding: "8px 12px", borderRadius: "6px", border: "1px solid var(--surface-border)", background: "rgba(0,0,0,0.3)", color: "#fff", outline: "none" }}
                     >
                       <option value="MATERIALES">Materiales</option>
-                      <option value="MANO_DE_OBRA">Mano de Obra</option>
+                      <option value="MANO_DE_OBRA">Mano de obra</option>
                       <option value="MAQUINARIA">Maquinaria</option>
                       <option value="SUBCONTRATAS">Subcontratas</option>
                       <option value="OTROS">Otros</option>
@@ -1499,16 +874,15 @@ export default function ProjectDetailsClient({
                   </div>
                 </div>
                 <div>
-                  <label style={{ display: "block", fontSize: "12px", color: "var(--text-secondary)", marginBottom: "4px" }}>Proveedor o Subcontratista</label>
-                  <input 
+                  <label htmlFor="proj-15" className="campo">Proveedor</label>
+                  <input id="proj-15" 
                     type="text" 
                     name="supplier" 
-                    placeholder="Ej: Hormigones del Norte S.A."
-                    style={{ width: "100%", padding: "8px 12px", borderRadius: "6px", border: "1px solid var(--surface-border)", background: "rgba(255,255,255,0.05)", color: "#fff", outline: "none" }}
+                    placeholder="Ej.: Hormigones del Norte S.A."
                   />
                 </div>
                 <button type="submit" disabled={loading} className="btn-primary" style={{ padding: "10px", fontSize: "14px", width: "100%" }}>
-                  {loading ? "Añadiendo..." : "Imputar Gasto"}
+                  {loading ? "Añadiendo..." : "Guardar gasto"}
                 </button>
               </form>
             </div>
@@ -1522,8 +896,7 @@ export default function ProjectDetailsClient({
           style={{
             position: "fixed",
             inset: 0,
-            background: "rgba(0,0,0,0.85)",
-            backdropFilter: "blur(10px)",
+            background: "var(--velo)",
             zIndex: 400,
             display: "flex",
             alignItems: "center",
@@ -1540,17 +913,17 @@ export default function ProjectDetailsClient({
                 right: "0",
                 background: "transparent",
                 border: "none",
-                color: "#fff",
+                color: "var(--text-primary)",
                 fontSize: "28px",
                 cursor: "pointer"
               }}
             >
-              ✕
+              <Icono n="cerrar" />
             </button>
             <img 
               src={previewModalImage} 
               alt="Foto de obra ampliada" 
-              style={{ maxWidth: "100%", maxHeight: "85vh", borderRadius: "12px", border: "2px solid rgba(255,255,255,0.2)" }} 
+              style={{ maxWidth: "100%", maxHeight: "85vh", borderRadius: "10px", border: "2px solid var(--surface-border)" }} 
             />
           </div>
         </div>
@@ -1558,31 +931,24 @@ export default function ProjectDetailsClient({
 
       {/* MODAL: EDITAR HITO */}
       {editingMilestone && (
-        <div style={{ position: "fixed", inset: 0, zIndex: 250, background: "rgba(0,0,0,0.75)", backdropFilter: "blur(8px)", display: "flex", alignItems: "center", justifyContent: "center", padding: "20px" }}>
-          <div className="glass-panel slide-up" style={{ maxWidth: "480px", width: "100%", padding: "28px" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
-              <h3 style={{ margin: 0, fontSize: "18px", color: "#fff" }}>✏️ Editar Hito Constructivo</h3>
-              <button onClick={() => setEditingMilestone(null)} style={{ background: "transparent", border: "none", color: "var(--text-secondary)", fontSize: "20px", cursor: "pointer" }}>✕</button>
-            </div>
+        <Ventana titulo="Editar hito" cerrar={() => setEditingMilestone(null)}>
             <form onSubmit={handleUpdateMilestone} style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
               <input type="hidden" name="id" value={editingMilestone.id} />
               <div>
-                <label style={{ display: "block", fontSize: "12px", color: "var(--text-secondary)", marginBottom: "4px" }}>Título del Hito *</label>
-                <input 
+                <label htmlFor="proj-16" className="campo">Hito *</label>
+                <input id="proj-16" 
                   type="text" 
                   name="title" 
                   required 
                   defaultValue={editingMilestone.title}
-                  style={{ width: "100%", padding: "10px 12px", borderRadius: "8px", border: "1px solid var(--surface-border)", background: "rgba(255,255,255,0.05)", color: "#fff", outline: "none" }}
                 />
               </div>
               <div>
-                <label style={{ display: "block", fontSize: "12px", color: "var(--text-secondary)", marginBottom: "4px" }}>Descripción / Observaciones</label>
-                <textarea 
+                <label htmlFor="proj-17" className="campo">Notas</label>
+                <textarea id="proj-17" 
                   name="description" 
                   rows={3}
                   defaultValue={editingMilestone.description || ""}
-                  style={{ width: "100%", padding: "10px 12px", borderRadius: "8px", border: "1px solid var(--surface-border)", background: "rgba(255,255,255,0.05)", color: "#fff", outline: "none", resize: "none" }}
                 />
               </div>
               <div style={{ display: "flex", gap: "10px", marginTop: "10px" }}>
@@ -1590,37 +956,29 @@ export default function ProjectDetailsClient({
                 <button type="submit" disabled={loading} className="btn-primary" style={{ flex: 1, padding: "10px" }}>{loading ? "Guardando..." : "Guardar Cambios"}</button>
               </div>
             </form>
-          </div>
-        </div>
+        </Ventana>
       )}
 
       {/* MODAL: EDITAR PARTE DIARIO */}
       {editingDailyReport && (
-        <div style={{ position: "fixed", inset: 0, zIndex: 250, background: "rgba(0,0,0,0.75)", backdropFilter: "blur(8px)", display: "flex", alignItems: "center", justifyContent: "center", padding: "20px" }}>
-          <div className="glass-panel slide-up" style={{ maxWidth: "520px", width: "100%", padding: "28px", maxHeight: "90vh", overflowY: "auto" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
-              <h3 style={{ margin: 0, fontSize: "18px", color: "#fff" }}>✏️ Editar Parte Diario</h3>
-              <button onClick={() => setEditingDailyReport(null)} style={{ background: "transparent", border: "none", color: "var(--text-secondary)", fontSize: "20px", cursor: "pointer" }}>✕</button>
-            </div>
+        <Ventana titulo="Editar parte" cerrar={() => setEditingDailyReport(null)}>
             <form onSubmit={handleUpdateDailyReport} style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
               <input type="hidden" name="id" value={editingDailyReport.id} />
               <div>
-                <label style={{ display: "block", fontSize: "12px", color: "var(--text-secondary)", marginBottom: "4px" }}>Resumen del Día *</label>
-                <input 
+                <label htmlFor="proj-18" className="campo">Resumen del día *</label>
+                <input id="proj-18" 
                   type="text" 
                   name="title" 
                   required 
                   defaultValue={editingDailyReport.title}
-                  style={{ width: "100%", padding: "10px 12px", borderRadius: "8px", border: "1px solid var(--surface-border)", background: "rgba(255,255,255,0.05)", color: "#fff", outline: "none" }}
                 />
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
                 <div>
-                  <label style={{ display: "block", fontSize: "12px", color: "var(--text-secondary)", marginBottom: "4px" }}>Clima</label>
-                  <select 
+                  <label htmlFor="proj-19" className="campo">Clima</label>
+                  <select id="proj-19" 
                     name="weather" 
                     defaultValue={editingDailyReport.weather || "Soleado"}
-                    style={{ width: "100%", padding: "10px 12px", borderRadius: "8px", border: "1px solid var(--surface-border)", background: "rgba(0,0,0,0.4)", color: "#fff", outline: "none" }}
                   >
                     <option value="Soleado">Soleado</option>
                     <option value="Nublado">Nublado</option>
@@ -1629,28 +987,26 @@ export default function ProjectDetailsClient({
                   </select>
                 </div>
                 <div>
-                  <label style={{ display: "block", fontSize: "12px", color: "var(--text-secondary)", marginBottom: "4px" }}>Operarios</label>
-                  <input 
+                  <label htmlFor="proj-20" className="campo">Operarios</label>
+                  <input id="proj-20" 
                     type="number" 
                     name="workersCount" 
                     defaultValue={editingDailyReport.workersCount || 0}
-                    style={{ width: "100%", padding: "10px 12px", borderRadius: "8px", border: "1px solid var(--surface-border)", background: "rgba(255,255,255,0.05)", color: "#fff", outline: "none" }}
                   />
                 </div>
               </div>
               <div>
-                <label style={{ display: "block", fontSize: "12px", color: "var(--text-secondary)", marginBottom: "4px" }}>Bitácora de Trabajos *</label>
-                <textarea 
+                <label htmlFor="proj-21" className="campo">Qué se ha hecho *</label>
+                <textarea id="proj-21" 
                   name="notes" 
                   required
                   rows={4}
                   defaultValue={editingDailyReport.notes}
-                  style={{ width: "100%", padding: "10px 12px", borderRadius: "8px", border: "1px solid var(--surface-border)", background: "rgba(255,255,255,0.05)", color: "#fff", outline: "none", resize: "none" }}
                 />
               </div>
               <div>
-                <label style={{ display: "block", fontSize: "12px", color: "var(--text-secondary)", marginBottom: "4px" }}>Fotografía Adjunta</label>
-                <input 
+                <label htmlFor="proj-22" className="campo">Foto</label>
+                <input id="proj-22" 
                   type="file" 
                   accept="image/*" 
                   onChange={async (e) => {
@@ -1666,7 +1022,7 @@ export default function ProjectDetailsClient({
                       }
                     }
                   }}
-                  style={{ width: "100%", fontSize: "12px", color: "var(--text-secondary)", padding: "8px", borderRadius: "6px", border: "1px dashed var(--surface-border)", background: "rgba(255,255,255,0.03)" }} 
+                  style={{ width: "100%", fontSize: "14px", color: "var(--text-secondary)", padding: "8px", borderRadius: "6px", border: "1px dashed var(--surface-border)", background: "var(--relleno)" }} 
                 />
                 {(editReportImage !== undefined ? editReportImage : editingDailyReport.imageUrl) && (
                   <div style={{ marginTop: "8px", position: "relative", display: "inline-block" }}>
@@ -1678,33 +1034,33 @@ export default function ProjectDetailsClient({
                     <button
                       type="button"
                       onClick={() => setEditReportImage(null)}
-                      style={{ position: "absolute", top: "-6px", right: "-6px", background: "#ef4444", color: "#fff", border: "none", borderRadius: "50%", width: "18px", height: "18px", fontSize: "11px", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
+                      style={{ position: "absolute", top: "-6px", right: "-6px", background: "var(--mal-fondo)", color: "#fff", border: "none", borderRadius: "50%", width: "18px", height: "18px", fontSize: "14px", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
                     >
-                      ✕
+                      <Icono n="cerrar" />
                     </button>
                   </div>
                 )}
               </div>
               <div>
-                <label style={{ display: "block", fontSize: "12px", color: "var(--text-secondary)", marginBottom: "4px" }}>✍️ Validación con Firma Digital</label>
+                <label className="campo">Firma</label>
                 {(editReportSignature !== undefined ? editReportSignature : editingDailyReport.signatureUrl) ? (
-                  <div style={{ display: "flex", alignItems: "center", gap: "12px", background: "rgba(255,255,255,0.04)", padding: "10px", borderRadius: "8px", border: "1px solid var(--surface-border)" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "12px", background: "var(--relleno)", padding: "10px", borderRadius: "8px", border: "1px solid var(--surface-border)" }}>
                     <img 
                       src={editReportSignature !== undefined ? editReportSignature! : editingDailyReport.signatureUrl} 
                       alt="Firma" 
                       style={{ height: "36px", background: "#fff", borderRadius: "4px", padding: "2px 8px" }} 
                     />
-                    <div style={{ flex: 1, fontSize: "12px", color: "#10b981", fontWeight: "600" }}>✓ Firma registrada</div>
-                    <button type="button" onClick={() => setEditReportSignature(null)} style={{ color: "#f87171", fontSize: "12px", background: "none", border: "none", cursor: "pointer", textDecoration: "underline" }}>Eliminar firma</button>
+                    <div style={{ flex: 1, fontSize: "14px", color: "var(--ok)", fontWeight: "600" }}>✓ Firma registrada</div>
+                    <button type="button" onClick={() => setEditReportSignature(null)} style={{ color: "var(--mal)", fontSize: "14px", background: "none", border: "none", cursor: "pointer", textDecoration: "underline" }}>Eliminar firma</button>
                   </div>
                 ) : (
                   <button
                     type="button"
                     onClick={() => setShowEditSignaturePad(true)}
                     className="btn-secondary"
-                    style={{ width: "100%", padding: "9px", fontSize: "13px", gap: "8px", justifyContent: "center" }}
+                    style={{ width: "100%", padding: "9px", fontSize: "14px", gap: "8px", justifyContent: "center" }}
                   >
-                    <span>✍️</span>
+                    <Icono n="firma" />
                     <span>Firmar con el dedo o ratón</span>
                   </button>
                 )}
@@ -1714,37 +1070,29 @@ export default function ProjectDetailsClient({
                 <button type="submit" disabled={loading} className="btn-primary" style={{ flex: 1, padding: "10px" }}>{loading ? "Guardando..." : "Guardar Cambios"}</button>
               </div>
             </form>
-          </div>
-        </div>
+        </Ventana>
       )}
 
       {/* MODAL: EDITAR INCIDENCIA */}
       {editingIncident && (
-        <div style={{ position: "fixed", inset: 0, zIndex: 250, background: "rgba(0,0,0,0.75)", backdropFilter: "blur(8px)", display: "flex", alignItems: "center", justifyContent: "center", padding: "20px" }}>
-          <div className="glass-panel slide-up" style={{ maxWidth: "500px", width: "100%", padding: "28px" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
-              <h3 style={{ margin: 0, fontSize: "18px", color: "#fff" }}>✏️ Editar Incidencia</h3>
-              <button onClick={() => setEditingIncident(null)} style={{ background: "transparent", border: "none", color: "var(--text-secondary)", fontSize: "20px", cursor: "pointer" }}>✕</button>
-            </div>
+        <Ventana titulo="Editar incidencia" cerrar={() => setEditingIncident(null)}>
             <form onSubmit={handleUpdateIncident} style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
               <input type="hidden" name="id" value={editingIncident.id} />
               <div>
-                <label style={{ display: "block", fontSize: "12px", color: "var(--text-secondary)", marginBottom: "4px" }}>Título *</label>
-                <input 
+                <label htmlFor="proj-23" className="campo">Título *</label>
+                <input id="proj-23" 
                   type="text" 
                   name="title" 
                   required 
                   defaultValue={editingIncident.title}
-                  style={{ width: "100%", padding: "10px 12px", borderRadius: "8px", border: "1px solid var(--surface-border)", background: "rgba(255,255,255,0.05)", color: "#fff", outline: "none" }}
                 />
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
                 <div>
-                  <label style={{ display: "block", fontSize: "12px", color: "var(--text-secondary)", marginBottom: "4px" }}>Prioridad</label>
-                  <select 
+                  <label htmlFor="proj-24" className="campo">Prioridad</label>
+                  <select id="proj-24" 
                     name="priority" 
                     defaultValue={editingIncident.priority || "MEDIA"}
-                    style={{ width: "100%", padding: "10px 12px", borderRadius: "8px", border: "1px solid var(--surface-border)", background: "rgba(0,0,0,0.4)", color: "#fff", outline: "none" }}
                   >
                     <option value="BAJA">Baja</option>
                     <option value="MEDIA">Media</option>
@@ -1753,35 +1101,32 @@ export default function ProjectDetailsClient({
                   </select>
                 </div>
                 <div>
-                  <label style={{ display: "block", fontSize: "12px", color: "var(--text-secondary)", marginBottom: "4px" }}>Estado</label>
-                  <select 
+                  <label htmlFor="proj-25" className="campo">Estado</label>
+                  <select id="proj-25" 
                     name="status" 
                     defaultValue={editingIncident.status || "ABIERTA"}
-                    style={{ width: "100%", padding: "10px 12px", borderRadius: "8px", border: "1px solid var(--surface-border)", background: "rgba(0,0,0,0.4)", color: "#fff", outline: "none" }}
                   >
                     <option value="ABIERTA">Abierta</option>
-                    <option value="EN_PROCESO">En Proceso</option>
+                    <option value="EN_PROCESO">En proceso</option>
                     <option value="RESUELTA">Resuelta</option>
                   </select>
                 </div>
               </div>
               <div>
-                <label style={{ display: "block", fontSize: "12px", color: "var(--text-secondary)", marginBottom: "4px" }}>Asignado a</label>
-                <input 
+                <label htmlFor="proj-26" className="campo">A cargo de</label>
+                <input id="proj-26" 
                   type="text" 
                   name="assignedTo" 
                   defaultValue={editingIncident.assignedTo || ""}
-                  style={{ width: "100%", padding: "10px 12px", borderRadius: "8px", border: "1px solid var(--surface-border)", background: "rgba(255,255,255,0.05)", color: "#fff", outline: "none" }}
                 />
               </div>
               <div>
-                <label style={{ display: "block", fontSize: "12px", color: "var(--text-secondary)", marginBottom: "4px" }}>Descripción *</label>
-                <textarea 
+                <label htmlFor="proj-27" className="campo">Qué pasa *</label>
+                <textarea id="proj-27" 
                   name="description" 
                   required
                   rows={3}
                   defaultValue={editingIncident.description}
-                  style={{ width: "100%", padding: "10px 12px", borderRadius: "8px", border: "1px solid var(--surface-border)", background: "rgba(255,255,255,0.05)", color: "#fff", outline: "none", resize: "none" }}
                 />
               </div>
               <div style={{ display: "flex", gap: "10px", marginTop: "10px" }}>
@@ -1789,51 +1134,42 @@ export default function ProjectDetailsClient({
                 <button type="submit" disabled={loading} className="btn-primary" style={{ flex: 1, padding: "10px" }}>{loading ? "Guardando..." : "Guardar Cambios"}</button>
               </div>
             </form>
-          </div>
-        </div>
+        </Ventana>
       )}
 
       {/* MODAL: EDITAR GASTO */}
       {editingExpense && (
-        <div style={{ position: "fixed", inset: 0, zIndex: 250, background: "rgba(0,0,0,0.75)", backdropFilter: "blur(8px)", display: "flex", alignItems: "center", justifyContent: "center", padding: "20px" }}>
-          <div className="glass-panel slide-up" style={{ maxWidth: "500px", width: "100%", padding: "28px" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
-              <h3 style={{ margin: 0, fontSize: "18px", color: "#fff" }}>✏️ Editar Gasto / Partida</h3>
-              <button onClick={() => setEditingExpense(null)} style={{ background: "transparent", border: "none", color: "var(--text-secondary)", fontSize: "20px", cursor: "pointer" }}>✕</button>
-            </div>
+        <Ventana titulo="Editar gasto" cerrar={() => setEditingExpense(null)}>
             <form onSubmit={handleUpdateExpense} style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
               <input type="hidden" name="id" value={editingExpense.id} />
               <div>
-                <label style={{ display: "block", fontSize: "12px", color: "var(--text-secondary)", marginBottom: "4px" }}>Concepto *</label>
-                <input 
+                <label htmlFor="proj-28" className="campo">Concepto *</label>
+                <input id="proj-28" 
                   type="text" 
                   name="concept" 
                   required 
                   defaultValue={editingExpense.concept}
-                  style={{ width: "100%", padding: "10px 12px", borderRadius: "8px", border: "1px solid var(--surface-border)", background: "rgba(255,255,255,0.05)", color: "#fff", outline: "none" }}
                 />
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
                 <div>
-                  <label style={{ display: "block", fontSize: "12px", color: "var(--text-secondary)", marginBottom: "4px" }}>Importe (€) *</label>
-                  <input 
+                  <label htmlFor="proj-29" className="campo">Importe (€) *</label>
+                  <input id="proj-29" 
                     type="number" 
                     name="amount" 
                     required 
                     step="0.01"
                     defaultValue={editingExpense.amount}
-                    style={{ width: "100%", padding: "10px 12px", borderRadius: "8px", border: "1px solid var(--surface-border)", background: "rgba(255,255,255,0.05)", color: "#fff", outline: "none" }}
                   />
                 </div>
                 <div>
-                  <label style={{ display: "block", fontSize: "12px", color: "var(--text-secondary)", marginBottom: "4px" }}>Categoría</label>
-                  <select 
+                  <label htmlFor="proj-30" className="campo">Categoría</label>
+                  <select id="proj-30" 
                     name="category" 
                     defaultValue={editingExpense.category || "MATERIALES"}
-                    style={{ width: "100%", padding: "10px 12px", borderRadius: "8px", border: "1px solid var(--surface-border)", background: "rgba(0,0,0,0.4)", color: "#fff", outline: "none" }}
                   >
                     <option value="MATERIALES">Materiales</option>
-                    <option value="MANO_DE_OBRA">Mano de Obra</option>
+                    <option value="MANO_DE_OBRA">Mano de obra</option>
                     <option value="MAQUINARIA">Maquinaria</option>
                     <option value="SUBCONTRATAS">Subcontratas</option>
                     <option value="OTROS">Otros</option>
@@ -1842,20 +1178,18 @@ export default function ProjectDetailsClient({
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
                 <div>
-                  <label style={{ display: "block", fontSize: "12px", color: "var(--text-secondary)", marginBottom: "4px" }}>Proveedor</label>
-                  <input 
+                  <label htmlFor="proj-31" className="campo">Proveedor</label>
+                  <input id="proj-31" 
                     type="text" 
                     name="supplier" 
                     defaultValue={editingExpense.supplier || ""}
-                    style={{ width: "100%", padding: "10px 12px", borderRadius: "8px", border: "1px solid var(--surface-border)", background: "rgba(255,255,255,0.05)", color: "#fff", outline: "none" }}
                   />
                 </div>
                 <div>
-                  <label style={{ display: "block", fontSize: "12px", color: "var(--text-secondary)", marginBottom: "4px" }}>Estado</label>
-                  <select 
+                  <label htmlFor="proj-32" className="campo">Estado</label>
+                  <select id="proj-32" 
                     name="status" 
                     defaultValue={editingExpense.status || "PAGADO"}
-                    style={{ width: "100%", padding: "10px 12px", borderRadius: "8px", border: "1px solid var(--surface-border)", background: "rgba(0,0,0,0.4)", color: "#fff", outline: "none" }}
                   >
                     <option value="PAGADO">Pagado</option>
                     <option value="PENDIENTE">Pendiente</option>
@@ -1867,14 +1201,13 @@ export default function ProjectDetailsClient({
                 <button type="submit" disabled={loading} className="btn-primary" style={{ flex: 1, padding: "10px" }}>{loading ? "Guardando..." : "Guardar Cambios"}</button>
               </div>
             </form>
-          </div>
-        </div>
+        </Ventana>
       )}
 
       {/* Signature Pad Modals */}
       {showSignaturePad && (
         <SignaturePad
-          title="Firma del Parte Diario"
+          title="Firma del parte"
           onSave={(dataUrl) => {
             setReportSignature(dataUrl);
             setShowSignaturePad(false);
@@ -1885,7 +1218,7 @@ export default function ProjectDetailsClient({
 
       {showEditSignaturePad && (
         <SignaturePad
-          title="Modificar Firma del Parte Diario"
+          title="Modificar Firma del parte"
           onSave={(dataUrl) => {
             setEditReportSignature(dataUrl);
             setShowEditSignaturePad(false);
