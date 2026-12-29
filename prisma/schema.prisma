@@ -59,6 +59,7 @@ model User {
   sessions      Session[]
   projects      Project[]
   teamMembers   TeamMember[]
+  quotes        Quote[]
 }
 
 model VerificationToken {
@@ -92,6 +93,10 @@ model Project {
 
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
+  extras       Extra[]
+  timeEntries  TimeEntry[]
+  assignments  Assignment[]
+  quotes       Quote[]
 
   @@index([userId])
 }
@@ -121,6 +126,9 @@ model DailyReport {
   projectId    String
   project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
   createdAt    DateTime @default(now())
+  authorName   String?  // Quién lo escribió, si fue alguien del equipo
+  clientId     String?  // Identificador puesto por el móvil: evita duplicados al reenviar
+  photos       ReportPhoto[]
 
   @@index([projectId])
 }
@@ -135,6 +143,7 @@ model Incident {
   projectId   String
   project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
   createdAt   DateTime @default(now())
+  authorName  String?
 
   @@index([projectId])
 }
@@ -151,6 +160,8 @@ model Expense {
   projectId     String
   project       Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
   createdAt     DateTime @default(now())
+  authorName    String?
+  receipt       ExpenseReceipt?
 
   @@index([projectId])
 }
@@ -166,6 +177,115 @@ model TeamMember {
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
+  hourlyCost    Float?    // Coste por hora, solo lo ve la empresa
+  accountId     String?   // Usuario con el que entra esta persona
+  inviteToken   String?
+  inviteExpires DateTime?
+  assignments   Assignment[]
+  timeEntries   TimeEntry[]
 
   @@index([userId])
+}
+
+// Fotos de un parte (se sirven por /api/fotos/[id])
+model ReportPhoto {
+  id            String      @id @default(cuid())
+  data          String
+  dailyReportId String
+  dailyReport   DailyReport @relation(fields: [dailyReportId], references: [id], onDelete: Cascade)
+  createdAt     DateTime    @default(now())
+
+  @@index([dailyReportId])
+}
+
+// Foto del tique de un gasto
+model ExpenseReceipt {
+  id        String  @id @default(cuid())
+  data      String
+  expenseId String  @unique
+  expense   Expense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+}
+
+// Obras a las que puede entrar cada persona del equipo
+model Assignment {
+  id           String     @id @default(cuid())
+  projectId    String
+  teamMemberId String
+  project      Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  teamMember   TeamMember @relation(fields: [teamMemberId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, teamMemberId])
+  @@index([teamMemberId])
+}
+
+// Horas trabajadas. Guarda el nombre y el coste del momento para no perder el histórico
+model TimeEntry {
+  id           String      @id @default(cuid())
+  date         DateTime
+  hours        Float
+  note         String?
+  memberName   String
+  hourlyCost   Float?
+  projectId    String
+  teamMemberId String?
+  project      Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  teamMember   TeamMember? @relation(fields: [teamMemberId], references: [id], onDelete: SetNull)
+  createdAt    DateTime    @default(now())
+
+  @@index([projectId])
+}
+
+// Trabajo añadido que el cliente aprueba desde su enlace. Importe sin IVA
+model Extra {
+  id          String    @id @default(cuid())
+  concept     String
+  description String?
+  amount      Float
+  status      String    @default("PENDIENTE") // PENDIENTE, APROBADO, RECHAZADO
+  decidedAt   DateTime?
+  decidedName String?
+  projectId   String
+  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+
+  @@index([projectId])
+}
+
+model Quote {
+  id           String      @id @default(cuid())
+  number       String
+  title        String
+  clientName   String?
+  clientPhone  String?
+  location     String?
+  notes        String?
+  taxRate      Float       @default(21)
+  validUntil   DateTime?
+  status       String      @default("BORRADOR") // BORRADOR, ENVIADO, ACEPTADO, RECHAZADO
+  token        String?     @unique
+  decidedAt    DateTime?
+  decidedName  String?
+  signatureUrl String?
+  items        QuoteItem[]
+  userId       String
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projectId    String?
+  project      Project?    @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@index([userId])
+}
+
+model QuoteItem {
+  id       String @id @default(cuid())
+  order    Int    @default(0)
+  concept  String
+  unit     String @default("ud")
+  quantity Float
+  price    Float
+  quoteId  String
+  quote    Quote  @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+
+  @@index([quoteId])
 }

@@ -3,13 +3,14 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { signOut } from "next-auth/react";
+import { salir } from "@/components/CerrarSesion";
 import Icono, { type NombreIcono } from "@/components/Icono";
 import UpgradeModal from "@/components/UpgradeModal";
 
 const enlaces: { href: string; texto: string; icono: NombreIcono }[] = [
   { href: "/dashboard", texto: "Inicio", icono: "inicio" },
   { href: "/dashboard/proyectos", texto: "Obras", icono: "obra" },
+  { href: "/dashboard/presupuestos", texto: "Presupuestos", icono: "parte" },
   { href: "/dashboard/finanzas", texto: "Gastos", icono: "dinero" },
   { href: "/dashboard/equipo", texto: "Equipo", icono: "equipo" },
 ];
@@ -29,10 +30,11 @@ export function Logo({ t = 32 }: { t?: number }) {
   );
 }
 
-export default function DashboardSidebar({ isPro, dias }: { isPro: boolean; dias: number | null }) {
+export default function DashboardSidebar({ isPro, dias, enEquipos = false }: { isPro: boolean; dias: number | null; enEquipos?: boolean }) {
   const ruta = usePathname();
   const [menu, setMenu] = useState(false);
   const [mejorar, setMejorar] = useState(false);
+  const otros: typeof enlaces = enEquipos ? [{ href: "/trabajo", texto: "Mis trabajos", icono: "tiempo" }, ...cuenta] : cuenta;
   const actual = (href: string) => (href === "/dashboard" || href === "/" ? ruta === href : ruta.startsWith(href)) ? "page" as const : undefined;
 
   return (
@@ -50,12 +52,12 @@ export default function DashboardSidebar({ isPro, dias }: { isPro: boolean; dias
           </div>
         )}
         <div className="abajo">
-          {cuenta.map((l) => <Link key={l.href} href={l.href} className="ir" aria-current={actual(l.href)}><Icono n={l.icono} />{l.texto}</Link>)}
+          {otros.map((l) => <Link key={l.href} href={l.href} className="ir" aria-current={actual(l.href)}><Icono n={l.icono} />{l.texto}</Link>)}
         </div>
       </aside>
 
       <nav className="barra-movil" aria-label="Panel">
-        {enlaces.map((l) => <Link key={l.href} href={l.href} aria-current={actual(l.href)}><Icono n={l.icono} t={22} />{l.texto}</Link>)}
+        {enlaces.slice(0, 4).map((l) => <Link key={l.href} href={l.href} aria-current={actual(l.href)}><Icono n={l.icono} t={22} />{l.texto}</Link>)}
         <button type="button" onClick={() => setMenu(true)} aria-expanded={menu}><Icono n="menu" t={22} />Más</button>
       </nav>
 
@@ -66,8 +68,8 @@ export default function DashboardSidebar({ isPro, dias }: { isPro: boolean; dias
               <strong style={{ fontSize: "20px" }}>Más</strong>
               <button type="button" className="icono-btn" aria-label="Cerrar" onClick={() => setMenu(false)} autoFocus><Icono n="cerrar" /></button>
             </div>
-            {cuenta.map((l) => <Link key={l.href} href={l.href} className="ir" onClick={() => setMenu(false)}><Icono n={l.icono} />{l.texto}</Link>)}
-            <button type="button" className="ir" onClick={() => signOut({ callbackUrl: "/" })}><Icono n="salir" />Cerrar sesión</button>
+            {[...enlaces.slice(4), ...otros].map((l) => <Link key={l.href} href={l.href} className="ir" onClick={() => setMenu(false)}><Icono n={l.icono} />{l.texto}</Link>)}
+            <button type="button" className="ir" onClick={salir}><Icono n="salir" />Cerrar sesión</button>
           </div>
         </div>
       )}

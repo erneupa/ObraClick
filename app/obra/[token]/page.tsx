@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
 import EdificioObra from "@/components/EdificioObra";
+import Fotos from "@/components/Fotos";
+import ResponderExtra from "@/components/ResponderExtra";
 import Icono from "@/components/Icono";
 import { Logo } from "@/components/DashboardSidebar";
 import { ESTADOS, euros, fecha } from "@/lib/formato";
@@ -40,7 +42,9 @@ export default async function ClientPortalPage({
     where: { clientToken: token },
     include: {
       milestones: { orderBy: { order: "asc" } },
-      dailyReports: { orderBy: { createdAt: "desc" }, take: 20 },
+      dailyReports: { orderBy: { createdAt: "desc" }, take: 20, include: { photos: { select: { id: true }, orderBy: { createdAt: "asc" } } } },
+      extras: { orderBy: { createdAt: "desc" } },
+      user: { select: { companyName: true } },
       incidents: { orderBy: { createdAt: "desc" } },
     },
   });
@@ -58,7 +62,7 @@ export default async function ClientPortalPage({
       <header className="portal-cab">
         <div className="ancho">
           <div>
-            <p className="portal-marca"><Logo t={28} />CertiObra</p>
+            <p className="portal-marca"><Logo t={28} />{project.user.companyName || "CertiObra"}</p>
             <h1>{project.name}</h1>
             <p>{[project.location, project.clientName].filter(Boolean).join(" · ")}</p>
             {project.description && <p>{project.description}</p>}
@@ -70,11 +74,17 @@ export default async function ClientPortalPage({
       </header>
 
       <main className="ancho">
-        <div className="resumen tres">
+        <div className="resumen dos">
           <div><span>Presupuesto</span><strong>{euros(project.budget)}</strong></div>
-          <div><span>Gastado</span><strong>{euros(project.spent)}</strong></div>
           <div><span>Incidencias abiertas</span><strong>{abiertas}</strong></div>
         </div>
+
+        {project.extras.length > 0 && (
+          <section style={{ padding: 0 }}>
+            <h2>Extras</h2>
+            {project.extras.map((x) => <ResponderExtra key={x.id} token={token} extra={x} />)}
+          </section>
+        )}
 
         <section style={{ padding: 0 }}>
           <h2>Cómo va la obra</h2>
@@ -93,11 +103,11 @@ export default async function ClientPortalPage({
             <h2>Últimos partes</h2>
             {project.dailyReports.map((r) => (
               <article key={r.id} className="portal-parte">
-                {r.imageUrl && <img src={r.imageUrl} alt={`Foto del parte: ${r.title}`} loading="lazy" />}
                 <div>
                   <h3>{r.title}</h3>
                   <small>{[fecha(r.createdAt), r.weather, r.workersCount > 0 && `${r.workersCount} ${r.workersCount === 1 ? "operario" : "operarios"}`].filter(Boolean).join(" · ")}</small>
                   <p>{r.notes}</p>
+                  <Fotos fotos={[...(r.imageUrl ? [r.imageUrl] : []), ...r.photos.map((f) => `/api/fotos/${f.id}?t=${token}`)]} titulo={r.title} />
                   {r.signatureUrl && <p className="firma"><img src={r.signatureUrl} alt="Firma del parte" />Firmado en obra</p>}
                 </div>
               </article>

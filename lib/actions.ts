@@ -1,152 +1,37 @@
 "use server";
 
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
 import { sendUrgentIncidentEmail, sendWelcomeEmail, sendPasswordResetEmail } from "@/lib/email";
 import { getSiteUrl } from "@/lib/site";
-
-// ================= HELPERS =================
-//
-// NOTA: en producción Next.js oculta el mensaje de los errores lanzados desde
-// Server Actions (el cliente solo recibe un texto genérico). Por eso las acciones
-// cuyo error debe verse en pantalla (registro, crear obra, equipo, planes) devuelven
-// un objeto de resultado en lugar de lanzar una excepción.
-
-const TRIAL_DURATION_MS = 14 * 24 * 60 * 60 * 1000;
-const MAX_AMOUNT = 100_000_000;
-const MAX_PHOTO_CHARS = 5 * 1024 * 1024;
-const MAX_SIGNATURE_CHARS = 512 * 1024;
-
-const PROJECT_STATUSES = ["PLANIFICACION", "EN_EJECUCION", "PARALIZADA", "FINALIZADA"] as const;
-const INCIDENT_PRIORITIES = ["BAJA", "MEDIA", "ALTA", "URGENTE"] as const;
-// La interfaz usa EN_PROCESO; EN_REVISION se mantiene por compatibilidad con datos antiguos.
-const INCIDENT_STATUSES = ["ABIERTA", "EN_PROCESO", "EN_REVISION", "RESUELTA"] as const;
-const EXPENSE_CATEGORIES = ["MATERIALES", "MANO_DE_OBRA", "MAQUINARIA", "SUBCONTRATAS", "OTROS"] as const;
-const EXPENSE_STATUSES = ["PAGADO", "PENDIENTE", "EN_REVISION"] as const;
-const REGISTER_ROLES = [
-  "Jefe de Obra",
-  "Arquitecto / Aparejador",
-  "Empresa Constructora",
-  "Promotor Inmobiliario",
-] as const;
-
-function readText(value: FormDataEntryValue | null, max: number): string {
-  return typeof value === "string" ? value.trim().slice(0, max) : "";
-}
-
-function readChoice<T extends string>(
-  value: FormDataEntryValue | null,
-  allowed: readonly T[],
-  fallback: T
-): T {
-  return typeof value === "string" && (allowed as readonly string[]).includes(value)
-    ? (value as T)
-    : fallback;
-}
-
-/** Importe en euros: devuelve null si no es un número válido entre 0 y MAX_AMOUNT. */
-function readAmount(value: FormDataEntryValue | null): number | null {
-  if (typeof value !== "string") return null;
-  const n = parseFloat(value.replace(",", "."));
-  if (!Number.isFinite(n) || n < 0 || n > MAX_AMOUNT) return null;
-  return Math.round(n * 100) / 100;
-}
-
-function readCount(value: FormDataEntryValue | null, max = 10000): number {
-  const n = typeof value === "string" ? parseInt(value, 10) : 0;
-  return Number.isFinite(n) ? Math.min(Math.max(n, 0), max) : 0;
-}
-
-function readDate(value: string): Date | null {
-  if (!value) return null;
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? null : d;
-}
-
-function validateImageData(value: string, maxChars: number, label: string): string {
-  if (!value.startsWith("data:image/")) {
-    throw new Error(`${label} no es una imagen válida`);
-  }
-  if (value.length > maxChars) {
-    throw new Error(`${label} es demasiado grande`);
-  }
-  return value;
-}
-
-function fail<C extends string>(code: C, error: string) {
-  return { ok: false as const, code, error };
-}
-
-type TrialInfo = { plan: string | null; trialEndsAt: Date | null };
-
-function isProPlan(plan: string | null | undefined): boolean {
-  return plan === "PRO" || plan === "ENTERPRISE";
-}
-
-// CERROJO 2: Verificación de período de prueba de 14 días
-function isTrialExpired(user: TrialInfo): boolean {
-  if (isProPlan(user.plan)) return false;
-  return !!user.trialEndsAt && new Date() > new Date(user.trialEndsAt);
-}
-
-function checkUserTrial(user: TrialInfo) {
-  if (isTrialExpired(user)) {
-    throw new Error("TRIAL_EXPIRED");
-  }
-}
-
-async function getAuthenticatedUser() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.email) {
-    throw new Error("No autenticado");
-  }
-  const user = await prisma.user.findUnique({
-    where: { email: session.user.email },
-  });
-  if (!user) {
-    throw new Error("Usuario no encontrado");
-  }
-  return user;
-}
-
-async function verifyProjectOwnership(projectId: string, userId: string) {
-  const project = await prisma.project.findFirst({
-    where: { id: projectId, userId },
-  });
-  if (!project) {
-    throw new Error("Acceso no autorizado: la obra no pertenece a este usuario");
-  }
-  return project;
-}
-
-/** Recalcula el % de avance de la obra a partir de sus hitos. */
-async function recalcProgress(projectId: string) {
-  const [total, done] = await Promise.all([
-    prisma.milestone.count({ where: { projectId } }),
-    prisma.milestone.count({ where: { projectId, completed: true } }),
-  ]);
-  const progress = total > 0 ? Math.round((done / total) * 100) : 0;
-  await prisma.project.update({
-    where: { id: projectId },
-    data: { progress },
-  });
-}
-
-/** Recalcula el gasto total de la obra a partir de sus gastos. */
-async function recalcSpent(projectId: string) {
-  const agg = await prisma.expense.aggregate({
-    where: { projectId },
-    _sum: { amount: true },
-  });
-  const spent = Math.round((agg._sum.amount ?? 0) * 100) / 100;
-  await prisma.project.update({
-    where: { id: projectId },
-    data: { spent },
-  });
-}
+import {
+  TRIAL_DURATION_MS,
+  MAX_PHOTO_CHARS,
+  MAX_SIGNATURE_CHARS,
+  PROJECT_STATUSES,
+  INCIDENT_PRIORITIES,
+  INCIDENT_STATUSES,
+  EXPENSE_CATEGORIES,
+  EXPENSE_STATUSES,
+  REGISTER_ROLES,
+  readText,
+  readChoice,
+  readAmount,
+  readCount,
+  readDate,
+  validateImageData,
+  fail,
+  isProPlan,
+  isTrialExpired,
+  checkUserTrial,
+  getAuthenticatedUser,
+  verifyProjectOwnership,
+  recalcProgress,
+  recalcSpent,
+  accesoObra,
+  getSessionUser,
+} from "@/lib/servidor";
 
 // ================= PROJECTS =================
 export async function createProject(formData: FormData) {
@@ -428,98 +313,6 @@ export async function deleteMilestone(milestoneId: string, projectId: string) {
 }
 
 // ================= DAILY REPORTS =================
-export async function addDailyReport(formData: FormData) {
-  const user = await getAuthenticatedUser();
-  checkUserTrial(user);
-  const projectId = readText(formData.get("projectId"), 100);
-  await verifyProjectOwnership(projectId, user.id);
-  const title = readText(formData.get("title"), 150);
-  const notes = readText(formData.get("notes"), 2000);
-  const weather = readText(formData.get("weather"), 40) || "Soleado";
-  const workersCount = readCount(formData.get("workersCount"));
-
-  const imageRaw = formData.get("imageUrl");
-  const signatureRaw = formData.get("signatureUrl");
-  const imageUrl =
-    typeof imageRaw === "string" && imageRaw
-      ? validateImageData(imageRaw, MAX_PHOTO_CHARS, "La fotografía adjunta")
-      : null;
-  const signatureUrl =
-    typeof signatureRaw === "string" && signatureRaw
-      ? validateImageData(signatureRaw, MAX_SIGNATURE_CHARS, "La firma")
-      : null;
-
-  if (!title || !notes) {
-    throw new Error("El título y las notas descriptivas del parte diario son obligatorios");
-  }
-
-  await prisma.dailyReport.create({
-    data: {
-      projectId,
-      title,
-      notes,
-      weather,
-      workersCount,
-      imageUrl,
-      signatureUrl,
-    },
-  });
-
-  revalidatePath(`/dashboard/proyectos/${projectId}`);
-  revalidatePath("/dashboard");
-}
-
-export async function updateDailyReport(formData: FormData) {
-  const user = await getAuthenticatedUser();
-  checkUserTrial(user);
-  const reportId = readText(formData.get("id"), 100);
-  const projectId = readText(formData.get("projectId"), 100);
-  await verifyProjectOwnership(projectId, user.id);
-  const title = readText(formData.get("title"), 150);
-  const notes = readText(formData.get("notes"), 2000);
-  const weather = readText(formData.get("weather"), 40) || "Soleado";
-  const workersCount = readCount(formData.get("workersCount"));
-  const imageRaw = formData.get("imageUrl");
-  const signatureRaw = formData.get("signatureUrl");
-
-  if (!title || !notes) {
-    throw new Error("El título y las notas descriptivas del parte diario son obligatorios");
-  }
-
-  const dataToUpdate: {
-    title: string;
-    notes: string;
-    weather: string;
-    workersCount: number;
-    imageUrl?: string | null;
-    signatureUrl?: string | null;
-  } = {
-    title,
-    notes,
-    weather,
-    workersCount,
-  };
-  // Campo ausente = no tocar; cadena vacía = borrar; valor = reemplazar
-  if (typeof imageRaw === "string") {
-    dataToUpdate.imageUrl = imageRaw
-      ? validateImageData(imageRaw, MAX_PHOTO_CHARS, "La fotografía adjunta")
-      : null;
-  }
-  if (typeof signatureRaw === "string") {
-    dataToUpdate.signatureUrl = signatureRaw
-      ? validateImageData(signatureRaw, MAX_SIGNATURE_CHARS, "La firma")
-      : null;
-  }
-
-  await prisma.dailyReport.updateMany({
-    where: { id: reportId, projectId },
-    data: dataToUpdate,
-  });
-
-  revalidatePath(`/dashboard/proyectos/${projectId}`);
-  revalidatePath("/dashboard");
-}
-
 export async function deleteDailyReport(reportId: string, projectId: string) {
   const user = await getAuthenticatedUser();
   checkUserTrial(user);
@@ -535,10 +328,11 @@ export async function deleteDailyReport(reportId: string, projectId: string) {
 
 // ================= INCIDENTS =================
 export async function addIncident(formData: FormData) {
-  const user = await getAuthenticatedUser();
-  checkUserTrial(user);
+  const user = await getSessionUser();
   const projectId = readText(formData.get("projectId"), 100);
-  await verifyProjectOwnership(projectId, user.id);
+  const acceso = await accesoObra(user.id, projectId);
+  if (!acceso) throw new Error("No tienes permiso en esta obra");
+  checkUserTrial(acceso.owner);
   const title = readText(formData.get("title"), 150);
   const description = readText(formData.get("description"), 1000);
   const priority = readChoice(formData.get("priority"), INCIDENT_PRIORITIES, "MEDIA");
@@ -556,18 +350,19 @@ export async function addIncident(formData: FormData) {
       priority,
       status: "ABIERTA",
       assignedTo,
+      authorName: acceso.member?.name ?? null,
     },
   });
 
   if (priority === "ALTA" || priority === "URGENTE") {
-    const project = await prisma.project.findUnique({ where: { id: projectId }, select: { name: true } });
-    if (user.email && project) {
-      sendUrgentIncidentEmail(user.email, project.name, title, priority, assignedTo).catch(() => {});
+    if (acceso.owner.email) {
+      sendUrgentIncidentEmail(acceso.owner.email, acceso.project.name, title, priority, assignedTo).catch(() => {});
     }
   }
 
   revalidatePath(`/dashboard/proyectos/${projectId}`);
   revalidatePath("/dashboard");
+  revalidatePath(`/trabajo/${projectId}`);
 }
 
 export async function updateIncident(formData: FormData) {
@@ -629,16 +424,21 @@ export async function resolveIncident(incidentId: string, projectId: string) {
 
 // ================= EXPENSES / FINANCE =================
 export async function addExpense(formData: FormData) {
-  const user = await getAuthenticatedUser();
-  checkUserTrial(user);
+  const user = await getSessionUser();
   const projectId = readText(formData.get("projectId"), 100);
-  await verifyProjectOwnership(projectId, user.id);
+  const acceso = await accesoObra(user.id, projectId);
+  if (!acceso) throw new Error("No tienes permiso en esta obra");
+  checkUserTrial(acceso.owner);
   const concept = readText(formData.get("concept"), 150);
   const category = readChoice(formData.get("category"), EXPENSE_CATEGORIES, "MATERIALES");
   const amount = readAmount(formData.get("amount"));
   const supplier = readText(formData.get("supplier"), 100);
   const invoiceNumber = readText(formData.get("invoiceNumber"), 50);
-  const status = readChoice(formData.get("status"), EXPENSE_STATUSES, "PAGADO");
+  // Lo que apunta el equipo queda pendiente de que la empresa lo revise
+  const status = acceso.member ? "EN_REVISION" : readChoice(formData.get("status"), EXPENSE_STATUSES, "PAGADO");
+  const dia = readDate(readText(formData.get("date"), 40));
+  const tique = formData.get("ticket");
+  const foto = typeof tique === "string" && tique ? validateImageData(tique, MAX_PHOTO_CHARS, "La foto del tique") : null;
 
   if (!concept) {
     throw new Error("El concepto del gasto o partida es obligatorio");
@@ -656,6 +456,9 @@ export async function addExpense(formData: FormData) {
       supplier,
       invoiceNumber,
       status,
+      ...(dia && dia.getTime() < Date.now() + 86_400_000 ? { date: dia } : {}),
+      authorName: acceso.member?.name ?? null,
+      ...(foto ? { receipt: { create: { data: foto } } } : {}),
     },
   });
 
@@ -664,6 +467,7 @@ export async function addExpense(formData: FormData) {
   revalidatePath(`/dashboard/proyectos/${projectId}`);
   revalidatePath("/dashboard/finanzas");
   revalidatePath("/dashboard");
+  revalidatePath(`/trabajo/${projectId}`);
 }
 
 export async function updateExpense(formData: FormData) {
@@ -757,6 +561,7 @@ export async function addTeamMember(formData: FormData) {
       email,
       phone,
       company,
+      hourlyCost: readAmount(formData.get("hourlyCost")),
       status: "ACTIVO",
     },
   });
@@ -1033,7 +838,7 @@ export async function resetPasswordWithToken(formData: FormData) {
 
 // ================= GDPR & COMPLIANCE =================
 export async function exportUserData() {
-  const user = await getAuthenticatedUser();
+  const user = await getSessionUser();
   const fullData = await prisma.user.findUnique({
     where: { id: user.id },
     select: {
@@ -1051,19 +856,28 @@ export async function exportUserData() {
         include: {
           milestones: true,
           expenses: true,
-          dailyReports: true,
+          dailyReports: { include: { photos: { select: { id: true } } } },
           incidents: true,
+          extras: true,
+          timeEntries: true,
         },
       },
+      quotes: { include: { items: true } },
       teamMembers: true,
     },
   });
+  // Lo que otras empresas guardan de esta persona como parte de su equipo
+  const horas = await prisma.timeEntry.findMany({
+    where: { teamMember: { accountId: user.id } },
+    select: { date: true, hours: true, note: true, project: { select: { name: true } } },
+  });
 
-  return fullData;
+  return { ...fullData, misHoras: horas };
 }
 
 export async function deleteUserAccount() {
-  const user = await getAuthenticatedUser();
+  const user = await getSessionUser();
+  await prisma.teamMember.updateMany({ where: { accountId: user.id }, data: { accountId: null } });
   await prisma.user.delete({
     where: { id: user.id },
   });

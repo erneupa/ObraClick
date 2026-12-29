@@ -5,6 +5,7 @@ import CambiarClave, { type EstadoClave } from "@/components/CambiarClave";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
+import { ROL_OPERARIO } from "@/lib/servidor";
 import PrivacyGdprSettings from "@/components/PrivacyGdprSettings";
 
 export const instant = false;
@@ -27,9 +28,13 @@ export default async function SettingsPage() {
     const s = await getServerSession(authOptions);
     const name = texto("name", 100);
     if (!s?.user?.email || !name) return;
+    // El rol de operario solo se da al aceptar una invitación
+    const role = texto("role", 60);
+    const yo = await prisma.user.findUnique({ where: { email: s.user.email }, select: { role: true } });
+    if (yo?.role === ROL_OPERARIO || role === ROL_OPERARIO) return;
     await prisma.user.update({
       where: { email: s.user.email },
-      data: { name, role: texto("role", 60), companyName: texto("companyName", 150) },
+      data: { name, role, companyName: texto("companyName", 150) },
     });
     revalidatePath("/dashboard", "layout");
   }

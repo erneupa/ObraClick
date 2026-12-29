@@ -5,16 +5,19 @@ import { addTeamMember, deleteTeamMember } from "@/lib/actions";
 import UpgradeModal from "./UpgradeModal";
 import Icono from "@/components/Icono";
 import Ventana from "@/components/Ventana";
+import AccesoEquipo from "@/components/AccesoEquipo";
 
 import { toast } from "./ToastProvider";
 
 interface TeamClientProps {
   initialMembers: any[];
+  obras: { id: string; name: string }[];
 }
 
-export default function TeamClient({ initialMembers }: TeamClientProps) {
+export default function TeamClient({ initialMembers, obras }: TeamClientProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [acceso, setAcceso] = useState<any | null>(null);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [upgradeReason, setUpgradeReason] = useState<string | undefined>(undefined);
 
@@ -48,7 +51,7 @@ export default function TeamClient({ initialMembers }: TeamClientProps) {
   }
 
   async function handleDelete(memberId: string) {
-    if (!confirm("¿Quitar a esta persona del equipo?")) return;
+    if (!confirm("¿Quitar a esta persona del equipo? Dejará de poder entrar. Sus partes y horas se conservan.")) return;
     try {
       await deleteTeamMember(memberId);
       toast("Persona eliminada", "info");
@@ -60,7 +63,7 @@ export default function TeamClient({ initialMembers }: TeamClientProps) {
   return (
     <div>
       <div className="titulo-pag">
-        <div><h1>Equipo</h1><p>Tu gente y tus subcontratas, con el teléfono a mano.</p></div>
+        <div><h1>Equipo</h1><p>Dales acceso y apuntan partes, horas y tiques desde su móvil.</p></div>
         {initialMembers.length > 0 && <button type="button" onClick={() => setIsOpen(true)} className="btn-primary"><Icono n="mas" />Añadir persona</button>}
       </div>
 
@@ -75,8 +78,9 @@ export default function TeamClient({ initialMembers }: TeamClientProps) {
           <ul className="lista-lineas">
             {initialMembers.map((m) => (
               <li key={m.id} className="miembro">
-                <span className="persona"><span className="avatar">{m.name.charAt(0).toUpperCase()}</span><span><b>{m.name}</b><br /><small>{[m.role, m.company].filter(Boolean).join(" · ")}</small></span></span>
+                <span className="persona"><span className="avatar">{m.name.charAt(0).toUpperCase()}</span><span><b>{m.name}</b><br /><small>{[m.role, m.company, m.accountId && `Entra en ${m.assignments.length} ${m.assignments.length === 1 ? "obra" : "obras"}`].filter(Boolean).join(" · ")}</small></span></span>
                 <span className="contacto">
+                  <button type="button" className={m.accountId ? "btn-secondary" : "btn-primary"} onClick={() => setAcceso(m)}><Icono n="candado" />{m.accountId ? "Obras y acceso" : "Dar acceso"}</button>
                   {m.phone && <a className="btn-secondary" href={`tel:${m.phone.replace(/[^\d+]/g, "")}`}><Icono n="telefono" />{m.phone}</a>}
                   {m.email && <a className="btn-secondary" href={`mailto:${m.email}`}><Icono n="correo" />Escribir</a>}
                   <button type="button" className="icono-btn mal borrar" aria-label={`Eliminar a ${m.name}`} onClick={() => handleDelete(m.id)}><Icono n="borrar" /></button>
@@ -86,6 +90,8 @@ export default function TeamClient({ initialMembers }: TeamClientProps) {
           </ul>
         </div>
       )}
+
+      {acceso && <AccesoEquipo miembro={acceso} obras={obras} cerrar={() => setAcceso(null)} alCaducar={(m) => { setAcceso(null); setUpgradeReason(m); setShowUpgradeModal(true); }} />}
 
       {/* Modal Añadir Miembro */}
       {isOpen && (

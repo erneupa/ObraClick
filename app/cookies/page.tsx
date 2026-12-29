@@ -77,6 +77,8 @@ export default function CookiesPage() {
             </div>
 
             <div>
+              <h2 style={{ fontSize: "22px", color: "var(--text-primary)", margin: "0 0 8px 0" }}>Datos guardados en tu dispositivo</h2>
+              <p style={{ margin: "0 0 24px 0" }}>Para poder escribir partes sin cobertura, CertiObra guarda en tu navegador el nombre de tus obras y los partes que aún no se han enviado, con sus fotos y su firma. Los partes se borran del dispositivo al enviarse, y la lista de obras al cerrar sesión. También se guarda si prefieres el modo claro u oscuro.</p>
               <h2 style={{ fontSize: "22px", color: "var(--text-primary)", margin: "0 0 8px 0" }}>3. ¿Cómo configurar o deshabilitar las cookies?</h2>
               <p style={{ margin: "0 0 10px 0" }}>
                 Usted puede permitir, bloquear o eliminar las cookies instaladas en su equipo mediante la configuración de las opciones del navegador instalado en su ordenador o dispositivo móvil:

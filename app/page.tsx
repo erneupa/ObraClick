@@ -12,9 +12,11 @@ export const instant = false;
 // El mismo texto se ve en la página y va en los datos estructurados.
 const preguntas: [string, string][] = [
   ["¿Tengo que instalar algo?", "No. Se abre en el navegador del móvil, la tableta o el ordenador. Si quieres, puedes añadirla a la pantalla de inicio como una app más."],
-  ["¿Qué incluye la prueba?", "14 días con una obra y hasta dos personas en el equipo, con partes, hitos, gastos e incidencias. No pedimos tarjeta."],
+  ["¿Qué incluye la prueba?", "14 días con una obra y hasta dos personas en el equipo, con presupuestos, partes, horas, gastos e incidencias. No pedimos tarjeta."],
   ["¿Qué pasa cuando acaban los 14 días?", "Dejas de poder añadir o cambiar datos hasta que actives el plan Pro. No se cobra nada de forma automática."],
-  ["¿Qué ve mi cliente?", "Abre un enlace y ve el avance, los hitos, los partes con sus fotos y las incidencias. No puede cambiar nada y no necesita cuenta. Puedes anular el enlace cuando quieras."],
+  ["¿Qué ve mi cliente?", "Abre un enlace y ve el avance, los hitos, los partes con sus fotos y las incidencias, y puede aprobar los extras. No ve tus gastos ni necesita cuenta. Puedes anular el enlace cuando quieras."],
+  ["¿Qué ve mi equipo?", "Cada persona ve solo las obras que le asignas. Puede apuntar partes, sus horas, tiques y avisos. No ve presupuestos, gastos ni lo que cobra nadie."],
+  ["¿Funciona sin cobertura?", "Los partes sí: se escriben, se guardan en el móvil y se envían al volver a abrir CertiObra con conexión. Hace falta haber entrado antes con cobertura en ese móvil."],
   ["¿La firma del parte es una firma electrónica certificada?", "No. Es la firma que se dibuja con el dedo en la pantalla y queda guardada en el parte. Para trámites que exijan certificado digital, tendrás que usar el tuyo."],
   ["¿Puedo sacar mis datos?", "Sí. Desde los ajustes de tu cuenta puedes descargar una copia de tus datos, y los partes y certificaciones se exportan en PDF."],
 ];
@@ -41,7 +43,7 @@ export default async function HomePage() {
           <div className={`${s.ancho} ${s.heroRej}`}>
             <div className={s.heroTxt}>
               <h1>Controla tus obras desde el móvil</h1>
-              <p>Partes diarios con foto y firma, hitos, gastos e incidencias en un solo sitio. Tu cliente sigue el avance con un enlace.</p>
+              <p>Presupuestos que el cliente acepta con un enlace, partes con foto y firma, horas y gastos. Todo en un solo sitio, para ti y tu equipo.</p>
               <div className={s.botones}>
                 <Link href={entrada} className={s.amarillo}>{session ? "Ir a mi panel" : "Probar 14 días gratis"}</Link>
                 <a href="#funciones" className={s.linea}>Ver qué hace</a>
@@ -103,9 +105,9 @@ export default async function HomePage() {
           <div className={s.ancho}>
             <h2>Empiezas en tres pasos</h2>
             <ol>
-              <li><h3>Crea la obra</h3><p>Nombre, cliente y presupuesto. Los seis hitos básicos ya vienen puestos y puedes cambiarlos.</p></li>
-              <li><h3>Rellena el primer parte</h3><p>Desde el móvil, a pie de obra: foto, notas y firma.</p></li>
-              <li><h3>Comparte el enlace</h3><p>Tu cliente ve el avance. Tú decides cuándo anularlo.</p></li>
+              <li><h3>Manda el presupuesto</h3><p>Tu cliente lo acepta desde el móvil y la obra se crea sola, con sus hitos.</p></li>
+              <li><h3>Da acceso a tu equipo</h3><p>Apuntan partes, horas y tiques desde su móvil, sin ver tus números. Los partes se guardan aunque no haya cobertura.</p></li>
+              <li><h3>Comparte el enlace</h3><p>Tu cliente ve el avance y aprueba los extras. Tú decides cuándo anularlo.</p></li>
             </ol>
           </div>
         </section>
@@ -125,7 +127,7 @@ export default async function HomePage() {
               <div>
                 <h3>Prueba</h3>
                 <p className={s.precio}><strong>0 €</strong> durante 14 días</p>
-                <ul><li>1 obra</li><li>Hasta 2 personas en el equipo</li><li>Partes, hitos, gastos e incidencias</li><li>Enlace para tu cliente</li></ul>
+                <ul><li>1 obra</li><li>Hasta 2 personas en el equipo</li><li>Presupuestos, partes, horas y gastos</li><li>Enlace para tu cliente</li></ul>
                 <Link href={entrada} className={s.linea}>Empezar la prueba</Link>
               </div>
               <div className={s.pro}>

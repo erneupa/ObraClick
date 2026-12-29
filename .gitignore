@@ -55,3 +55,6 @@ next-env.d.ts
 .claude/
 .windsurf/
 
+
+# Lector de tiques: lo copia scripts/copia-ocr.js
+/public/ocr/

@@ -1,6 +1,6 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import { ESTADOS, euros, fecha } from "./formato";
+import { ESTADOS, euros, fecha, totales } from "./formato";
 
 interface ProjectPDFData {
   id: string;
@@ -29,7 +29,7 @@ export interface SingleDailyReportPDFData {
     notes: string;
     weather?: string | null;
     workersCount: number;
-    imageUrl?: string | null;
+    fotos?: string[];
     signatureUrl?: string | null;
     createdAt: string | Date;
   };
@@ -59,7 +59,7 @@ function letra(d: jsPDF, t: number, color: Color, negrita = false) {
 }
 
 /** Banda azul con el tipo de documento, la obra y el cliente. Devuelve la altura a la que sigue el contenido. */
-function cabecera(d: jsPDF, tipo: string, obra: string, lugar: string, fechaDoc: string) {
+function cabecera(d: jsPDF, tipo: string, obra: string, lugar: string, fechaDoc: string, empresa?: string) {
   letra(d, 21, TINTA, true);
   const titulo = d.splitTextToSize(obra, ancho(d) - 2 * M) as string[];
   d.setFillColor(...AZUL);
@@ -68,11 +68,14 @@ function cabecera(d: jsPDF, tipo: string, obra: string, lugar: string, fechaDoc:
   d.rect(0, 28, ancho(d), 2.5, "F");
   // Edificio de la marca
   d.setFillColor(255, 255, 255);
-  d.rect(M, 15, 3.4, 5, "F");
-  d.rect(M + 4.4, 11.5, 3.4, 8.5, "F");
-  d.rect(M + 8.8, 8, 3.4, 12, "F");
+  if (!empresa) {
+    d.rect(M, 15, 3.4, 5, "F");
+    d.rect(M + 4.4, 11.5, 3.4, 8.5, "F");
+    d.rect(M + 8.8, 8, 3.4, 12, "F");
+  }
   letra(d, 15, [255, 255, 255], true);
-  d.text("CertiObra", M + 16, 18);
+  // Un presupuesto lleva el nombre de quien lo hace, no el de CertiObra
+  d.text(empresa ? (d.splitTextToSize(empresa, ancho(d) - 2 * M - 70) as string[])[0] : "CertiObra", empresa ? M : M + 16, 18);
   letra(d, 13, [255, 255, 255], true);
   d.text(tipo, ancho(d) - M, 14, { align: "right" });
   letra(d, 10, [255, 255, 255]);
@@ -218,17 +221,17 @@ export function exportSingleDailyReportPDF(data: SingleDailyReportPDFData, isPro
   }
   y += 6;
 
-  if (r.imageUrl) {
+  for (const foto of r.fotos ?? []) {
     try {
       // Se respeta la proporción de la foto
-      const p = d.getImageProperties(r.imageUrl);
-      const k = Math.min(util / p.width, 110 / p.height);
+      const p = d.getImageProperties(foto);
+      const k = Math.min(util / p.width, (r.fotos!.length > 1 ? 95 : 110) / p.height);
       if (y + p.height * k > alto(d) - 25) { d.addPage(); y = 25; }
-      d.addImage(r.imageUrl, p.fileType, M, y, p.width * k, p.height * k);
+      d.addImage(foto, p.fileType, M, y, p.width * k, p.height * k);
       y += p.height * k + 10;
     } catch {
       letra(d, 10, GRIS);
-      d.text("La foto de este parte se puede ver en CertiObra.", M, y);
+      d.text("Una foto de este parte solo se puede ver en CertiObra.", M, y);
       y += 10;
     }
   }
@@ -244,4 +247,67 @@ export function exportSingleDailyReportPDF(data: SingleDailyReportPDFData, isPro
   firmas(d, y, ["Encargado o jefe de obra", "Dirección facultativa o cliente"]);
   rematar(d, data.projectName, isPro);
   d.save(`Parte-${new Date(r.createdAt).toISOString().slice(0, 10)}-${nombreArchivo(data.projectName)}.pdf`);
+}
+
+export function exportQuotePDF(
+  q: {
+    number: string; title: string; clientName: string | null; location: string | null; notes: string | null; taxRate: number; createdAt: Date | string;
+    validUntil: Date | string | null; status: string; decidedAt: Date | string | null; decidedName: string | null; signatureUrl: string | null;
+    items: { concept: string; unit: string; quantity: number; price: number }[];
+  },
+  empresa: { nombre: string; cif: string | null },
+  isPro: boolean
+) {
+  const d = new jsPDF({ unit: "mm", format: "a4" });
+  const t = totales(q.items, q.taxRate);
+  let y = cabecera(d, `Presupuesto ${q.number}`, q.title, [q.location, q.clientName && `Cliente: ${q.clientName}`].filter(Boolean).join("  ·  "), fecha(q.createdAt), empresa.nombre);
+  letra(d, 11, TINTA, true);
+  d.text([empresa.nombre, empresa.cif && `CIF/NIF ${empresa.cif}`].filter(Boolean).join("  ·  "), M, y);
+  y += 12;
+  y = seccion(d, y, "Partidas", ["Concepto", "Cantidad", "Precio", "Importe"],
+    q.items.map((i) => [i.concept, `${i.quantity.toLocaleString("es-ES")} ${i.unit}`, euros(i.price), euros(totales([i], 0).base)]), "Sin partidas.", 3) - 4;
+
+  if (y > alto(d) - 60) { d.addPage(); y = 25; }
+  const linea = (k: string, v: string, grande = false) => {
+    letra(d, grande ? 15 : 11, TINTA, grande);
+    d.text(k, ancho(d) - M - 75, y);
+    d.text(v, ancho(d) - M, y, { align: "right" });
+    y += grande ? 10 : 7;
+  };
+  linea("Base", euros(t.base));
+  if (q.taxRate > 0) linea(`IVA ${q.taxRate} %`, euros(t.cuota));
+  y += 2;
+  linea("Total", euros(t.total), true);
+
+  if (q.notes || q.validUntil) {
+    y += 4;
+    if (y > alto(d) - 40) { d.addPage(); y = 25; }
+    letra(d, 14, TINTA, true);
+    d.text("Condiciones", M, y);
+    y += 7;
+    letra(d, 10.5, TINTA);
+    const texto = [q.notes, q.validUntil && `Este presupuesto vale hasta el ${fecha(q.validUntil)}.`].filter(Boolean).join("\n");
+    for (const l of d.splitTextToSize(texto, ancho(d) - 2 * M) as string[]) {
+      if (y > alto(d) - 25) { d.addPage(); y = 25; letra(d, 10.5, TINTA); }
+      d.text(l, M, y);
+      y += 5.4;
+    }
+  }
+
+  y += 8;
+  if (y > alto(d) - 60) { d.addPage(); y = 25; }
+  if (q.status === "ACEPTADO" && q.decidedAt) {
+    if (q.signatureUrl) {
+      try {
+        const p = d.getImageProperties(q.signatureUrl);
+        const k = Math.min(70 / p.width, 22 / p.height);
+        d.addImage(q.signatureUrl, p.fileType, M, y + 23 - p.height * k, p.width * k, p.height * k);
+      } catch { /* sin firma legible queda la línea */ }
+    }
+    firmas(d, y, [`Aceptado por ${q.decidedName} el ${fecha(q.decidedAt)}`, empresa.nombre]);
+  } else {
+    firmas(d, y, ["Conforme del cliente", empresa.nombre]);
+  }
+  rematar(d, `Presupuesto ${q.number}`, isPro);
+  d.save(`Presupuesto-${q.number}-${nombreArchivo(q.title)}.pdf`);
 }

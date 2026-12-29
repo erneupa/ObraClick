@@ -8,9 +8,6 @@ import {
   addMilestone, 
   updateMilestone,
   deleteMilestone,
-  addDailyReport, 
-  updateDailyReport,
-  deleteDailyReport,
   addIncident, 
   updateIncident,
   deleteIncident,
@@ -25,56 +22,23 @@ import {
 import { 
   exportProjectCertificationPDF, 
   exportProjectFullReportPDF, 
-  exportSingleDailyReportPDF 
 } from "@/lib/generatePdf";
 import UpgradeModal from "@/components/UpgradeModal";
 import EditProjectModal from "@/components/EditProjectModal";
-import SignaturePad from "@/components/SignaturePad";
 import { toast } from "@/components/ToastProvider";
+import PartesObra from "@/components/PartesObra";
+import ExtrasObra from "@/components/ExtrasObra";
+import HorasObra from "@/components/HorasObra";
+import Tique from "@/components/Tique";
 import EdificioObra from "@/components/EdificioObra";
 import { ESTADOS, euros, fecha } from "@/lib/formato";
-
-function compressImage(file: File, maxDimension = 1280, quality = 0.8): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const img = new Image();
-      img.onload = () => {
-        let width = img.width;
-        let height = img.height;
-        if (width > maxDimension || height > maxDimension) {
-          if (width > height) {
-            height = Math.round((height * maxDimension) / width);
-            width = maxDimension;
-          } else {
-            width = Math.round((width * maxDimension) / height);
-            height = maxDimension;
-          }
-        }
-        const canvas = document.createElement("canvas");
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) {
-          resolve(e.target?.result as string);
-          return;
-        }
-        ctx.drawImage(img, 0, 0, width, height);
-        const dataUrl = canvas.toDataURL("image/jpeg", quality);
-        resolve(dataUrl);
-      };
-      img.onerror = () => resolve(e.target?.result as string);
-      img.src = e.target?.result as string;
-    };
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-}
 
 interface ProjectDetailsClientProps {
   project: any;
   userPlan?: string;
   trialEndsAt?: string | null;
+  userId: string;
+  equipo: { id: string; name: string }[];
 }
 
 const PARTIDAS: Record<string, string> = { MATERIALES: "Materiales", MANO_DE_OBRA: "Mano de obra", MAQUINARIA: "Maquinaria", SUBCONTRATAS: "Subcontratas", OTROS: "Otros" };
@@ -82,25 +46,19 @@ const PARTIDAS: Record<string, string> = { MATERIALES: "Materiales", MANO_DE_OBR
 export default function ProjectDetailsClient({ 
   project, 
   userPlan = "FREE", 
-  trialEndsAt = null 
+  trialEndsAt = null,
+  userId,
+  equipo,
 }: ProjectDetailsClientProps) {
-  const [activeTab, setActiveTab] = useState<"hitos" | "diario" | "incidencias" | "gastos">("hitos");
+  const [activeTab, setActiveTab] = useState<"hitos" | "diario" | "incidencias" | "gastos" | "extras" | "horas">("hitos");
   const [loading, setLoading] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
   const [exportingFullReport, setExportingFullReport] = useState(false);
-  const [reportImage, setReportImage] = useState<string | null>(null);
-  const [reportSignature, setReportSignature] = useState<string | null>(null);
-  const [showSignaturePad, setShowSignaturePad] = useState(false);
-  const [previewModalImage, setPreviewModalImage] = useState<string | null>(null);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [upgradeReason, setUpgradeReason] = useState<string | undefined>(undefined);
 
   // Edit states for modals
   const [editingMilestone, setEditingMilestone] = useState<any | null>(null);
-  const [editingDailyReport, setEditingDailyReport] = useState<any | null>(null);
-  const [editReportImage, setEditReportImage] = useState<string | null | undefined>(undefined);
-  const [editReportSignature, setEditReportSignature] = useState<string | null | undefined>(undefined);
-  const [showEditSignaturePad, setShowEditSignaturePad] = useState(false);
   const [editingIncident, setEditingIncident] = useState<any | null>(null);
   const [editingExpense, setEditingExpense] = useState<any | null>(null);
   const [clientToken, setClientToken] = useState<string | null>(project.clientToken || null);
@@ -118,6 +76,25 @@ export default function ProjectDetailsClient({
     } catch {
       // iPhone puede negar el portapapeles tras una espera: se enseña para copiarlo a mano
       window.prompt("Copia este enlace:", url);
+    }
+  }
+
+  function caducada() {
+    setUpgradeReason("Tu prueba ha terminado. Con el plan Pro puedes seguir apuntando en tus obras.");
+    setShowUpgradeModal(true);
+  }
+
+  async function compartir() {
+    if (clientToken) return copiarEnlace(clientToken);
+    setSharingLoading(true);
+    try {
+      const token = await generateClientToken(project.id);
+      setClientToken(token);
+      await copiarEnlace(token);
+    } catch {
+      toast("No se ha podido crear el enlace", "error");
+    } finally {
+      setSharingLoading(false);
     }
   }
 
@@ -153,36 +130,6 @@ export default function ProjectDetailsClient({
         return;
       }
       toast("Error al añadir hito", "error");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  // Handle adding daily report
-  async function handleAddDailyReport(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setLoading(true);
-    const formData = new FormData(e.currentTarget);
-    formData.append("projectId", project.id);
-    if (reportImage) {
-      formData.set("imageUrl", reportImage);
-    }
-    if (reportSignature) {
-      formData.set("signatureUrl", reportSignature);
-    }
-    try {
-      await addDailyReport(formData);
-      (e.target as HTMLFormElement).reset();
-      setReportImage(null);
-      setReportSignature(null);
-      toast("Parte guardado", "success");
-    } catch (err: any) {
-      if ((err?.message?.includes("TRIAL_EXPIRED") || isTrialExpired)) {
-        setUpgradeReason("Tu período de prueba de 14 días ha finalizado. Actualiza al Plan PRO para seguir registrando partes diarios con fotos y firmas.");
-        setShowUpgradeModal(true);
-        return;
-      }
-      toast("Error al añadir parte diario", "error");
     } finally {
       setLoading(false);
     }
@@ -289,51 +236,6 @@ export default function ProjectDetailsClient({
         return;
       }
       toast("Error al actualizar hito", "error");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  // ===== DAILY REPORTS CRUD =====
-  async function handleDeleteDailyReport(id: string) {
-    if (!confirm("¿Eliminar este parte?")) return;
-    try {
-      await deleteDailyReport(id, project.id);
-      toast("Parte de obra eliminado", "info");
-    } catch (err: any) {
-      if ((err?.message?.includes("TRIAL_EXPIRED") || isTrialExpired)) {
-        setUpgradeReason("Tu período de prueba de 14 días ha finalizado. Actualiza al Plan PRO para modificar partes diarios.");
-        setShowUpgradeModal(true);
-        return;
-      }
-      toast("Error al eliminar parte de obra", "error");
-    }
-  }
-
-  async function handleUpdateDailyReport(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setLoading(true);
-    const formData = new FormData(e.currentTarget);
-    formData.append("projectId", project.id);
-    if (editReportImage !== undefined) {
-      formData.set("imageUrl", editReportImage || "");
-    }
-    if (editReportSignature !== undefined) {
-      formData.set("signatureUrl", editReportSignature || "");
-    }
-    try {
-      await updateDailyReport(formData);
-      setEditingDailyReport(null);
-      setEditReportImage(undefined);
-      setEditReportSignature(undefined);
-      toast("Parte diario actualizado", "success");
-    } catch (err: any) {
-      if ((err?.message?.includes("TRIAL_EXPIRED") || isTrialExpired)) {
-        setUpgradeReason("Tu período de prueba de 14 días ha finalizado. Actualiza al Plan PRO para modificar partes diarios.");
-        setShowUpgradeModal(true);
-        return;
-      }
-      toast("Error al actualizar parte diario", "error");
     } finally {
       setLoading(false);
     }
@@ -476,18 +378,7 @@ export default function ProjectDetailsClient({
                 type="button"
                 className="btn-primary"
                 disabled={sharingLoading}
-                onClick={async () => {
-                  setSharingLoading(true);
-                  try {
-                    const token = await generateClientToken(project.id);
-                    setClientToken(token);
-                    await copiarEnlace(token);
-                  } catch {
-                    toast("No se ha podido crear el enlace", "error");
-                  } finally {
-                    setSharingLoading(false);
-                  }
-                }}
+                onClick={compartir}
               >
                 <Icono n="enlace" />{sharingLoading ? "Creando enlace…" : "Compartir con el cliente"}
               </button>
@@ -510,8 +401,8 @@ export default function ProjectDetailsClient({
       </div>
 
       <div className="pestanas" role="tablist" aria-label="Apartados de la obra">
-        {([["hitos", "Hitos", project.milestones.length], ["diario", "Partes", project.dailyReports.length], ["incidencias", "Incidencias", project.incidents.length], ["gastos", "Gastos", project.expenses.length]] as const).map(([k, texto, n]) => (
-          <button key={k} type="button" role="tab" aria-selected={activeTab === k} onClick={() => setActiveTab(k)}>{texto} {n}</button>
+        {([["hitos", "Hitos", project.milestones.length], ["diario", "Partes", project.dailyReports.length], ["incidencias", "Incidencias", project.incidents.length], ["gastos", "Gastos", project.expenses.length], ["extras", "Extras", project.extras.length], ["horas", "Horas", ""]] as const).map(([k, texto, n]) => (
+          <button key={k} type="button" role="tab" aria-selected={activeTab === k} onClick={() => setActiveTab(k)}>{texto}{n !== "" && ` ${n}`}</button>
         ))}
       </div>
 
@@ -572,161 +463,9 @@ export default function ProjectDetailsClient({
         </div>
       )}
 
-      {/* TAB 2: DIARIO DE OBRA */}
-      {activeTab === "diario" && (
-        <div className="dashboard-two-column-grid">
-          <div>
-            <h2 className="panel-tit" style={{ marginBottom: "14px" }}>Partes diarios</h2>
-            {project.dailyReports.length === 0 ? (
-              <div className="glass-panel" style={{ padding: "28px" }}><p className="text-secondary" style={{ margin: 0 }}>Aún no hay partes. Guarda el de hoy.</p></div>
-            ) : project.dailyReports.map((r: any) => (
-              <article key={r.id} className="glass-panel apunte">
-                <div className="arriba">
-                  <div>
-                    <h3>{r.title}</h3>
-                    <small>{[fecha(r.createdAt), r.weather, `${r.workersCount} ${r.workersCount === 1 ? "operario" : "operarios"}`].filter(Boolean).join(" · ")}</small>
-                  </div>
-                  <span className="botones">
-                    <button type="button" className="icono-btn" aria-label={`Descargar en PDF: ${r.title}`} title="Descargar en PDF" onClick={() => {
-                      try {
-                        exportSingleDailyReportPDF({ projectName: project.name, projectLocation: project.location, clientName: project.clientName, report: r }, isPro);
-                        toast("Parte descargado", "success");
-                      } catch { toast("No se ha podido crear el PDF", "error"); }
-                    }}><Icono n="descargar" /></button>
-                    <button type="button" className="icono-btn" aria-label={`Editar ${r.title}`} title="Editar" onClick={() => { setEditingDailyReport(r); setEditReportImage(r.imageUrl || null); setEditReportSignature(r.signatureUrl || null); }}><Icono n="editar" /></button>
-                    <button type="button" className="icono-btn mal" aria-label={`Eliminar ${r.title}`} title="Eliminar" onClick={() => handleDeleteDailyReport(r.id)}><Icono n="borrar" /></button>
-                  </span>
-                </div>
-                <p>{r.notes}</p>
-                {r.imageUrl && <button type="button" className="foto" aria-label="Ver la foto en grande" onClick={() => setPreviewModalImage(r.imageUrl)}><img src={r.imageUrl} alt={`Foto del parte: ${r.title}`} /></button>}
-                {r.signatureUrl && <div className="firmado"><img src={r.signatureUrl} alt="Firma del parte" />Firmado en obra</div>}
-              </article>
-            ))}
-          </div>
-
-          <div>
-            <div className="glass-panel" style={{ padding: "24px" }}>
-              <h3 style={{ fontSize: "16px", margin: "0 0 16px 0", fontWeight: "700" }}>Nuevo parte</h3>
-              <form onSubmit={handleAddDailyReport} style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
-                <div>
-                  <label htmlFor="proj-3" className="campo">Resumen del día *</label>
-                  <input id="proj-3" 
-                    type="text" 
-                    name="title" 
-                    required 
-                    placeholder="Ej.: Hormigonado de pilares planta 2"
-                  />
-                </div>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
-                  <div>
-                    <label htmlFor="proj-4" className="campo">Clima</label>
-                    <select id="proj-4" 
-                      name="weather" 
-                      defaultValue="Soleado"
-                    >
-                      <option value="Soleado">Soleado</option>
-                      <option value="Nublado">Nublado</option>
-                      <option value="Lluvia ligera">Lluvia ligera</option>
-                      <option value="Temporal / Viento">Temporal</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label htmlFor="proj-5" className="campo">Operarios</label>
-                    <input id="proj-5" 
-                      type="number" 
-                      name="workersCount" 
-                      defaultValue={1} min={0} inputMode="numeric"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label htmlFor="proj-6" className="campo">Qué se ha hecho *</label>
-                  <textarea id="proj-6" 
-                    name="notes" 
-                    required
-                    rows={4}
-                    placeholder="Detalles de avance, recepción de materiales, subcontratas presentes..."
-                  />
-                </div>
-                <div>
-                  <label htmlFor="proj-7" className="campo">
-                    Foto (opcional)
-                  </label>
-                  <input id="proj-7" 
-                    type="file" 
-                    accept="image/*" 
-                    onChange={async (e) => {
-                      const file = e.target.files?.[0];
-                      if (file) {
-                        try {
-                          const compressed = await compressImage(file);
-                          setReportImage(compressed);
-                        } catch {
-                          const reader = new FileReader();
-                          reader.onloadend = () => setReportImage(reader.result as string);
-                          reader.readAsDataURL(file);
-                        }
-                      }
-                    }}
-                    style={{ 
-                      width: "100%", 
-                      fontSize: "14px", 
-                      color: "var(--text-secondary)",
-                      padding: "8px",
-                      borderRadius: "6px",
-                      border: "1px dashed var(--surface-border)",
-                      background: "var(--relleno)"
-                    }} 
-                  />
-                  {reportImage && (
-                    <div style={{ marginTop: "8px", position: "relative", display: "inline-block" }}>
-                      <img 
-                        src={reportImage} 
-                        alt="Previsualización" 
-                        style={{ width: "100px", height: "70px", objectFit: "cover", borderRadius: "6px", border: "2px solid var(--accent-primary)" }}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setReportImage(null)}
-                        style={{ position: "absolute", top: "-6px", right: "-6px", background: "var(--mal-fondo)", color: "#fff", border: "none", borderRadius: "50%", width: "18px", height: "18px", fontSize: "14px", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
-                      >
-                        <Icono n="cerrar" />
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                <div>
-                  <label className="campo">
-                    Firma (opcional)
-                  </label>
-                  {reportSignature ? (
-                    <div style={{ display: "flex", alignItems: "center", gap: "12px", background: "var(--relleno)", padding: "10px", borderRadius: "8px", border: "1px solid var(--surface-border)" }}>
-                      <img src={reportSignature} alt="Firma" style={{ height: "36px", background: "#fff", borderRadius: "4px", padding: "2px 8px" }} />
-                      <div style={{ flex: 1, fontSize: "14px", color: "var(--ok)", fontWeight: "600" }}>Firma guardada</div>
-                      <button type="button" onClick={() => setReportSignature(null)} style={{ color: "var(--mal)", fontSize: "14px", background: "none", border: "none", cursor: "pointer", textDecoration: "underline" }}>Borrar</button>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setShowSignaturePad(true)}
-                      className="btn-secondary"
-                      style={{ width: "100%", padding: "9px", fontSize: "14px", gap: "8px", justifyContent: "center" }}
-                    >
-                      <Icono n="firma" />
-                      <span>Firmar con el dedo o ratón</span>
-                    </button>
-                  )}
-                </div>
-
-                <button type="submit" disabled={loading} className="btn-primary" style={{ padding: "10px", fontSize: "14px", width: "100%" }}>
-                  {loading ? "Guardando..." : "Guardar parte"}
-                </button>
-              </form>
-            </div>
-          </div>
-        </div>
-      )}
+      {activeTab === "diario" && <PartesObra obra={project} partes={project.dailyReports} userId={userId} isPro={isPro} alCaducar={caducada} />}
+      {activeTab === "extras" && <ExtrasObra projectId={project.id} extras={project.extras} hayEnlace={!!clientToken} alCompartir={compartir} alCaducar={caducada} />}
+      {activeTab === "horas" && <HorasObra projectId={project.id} horas={project.timeEntries} equipo={equipo} alCaducar={caducada} />}
 
       {/* TAB 3: INCIDENCIAS */}
       {activeTab === "incidencias" && (
@@ -740,7 +479,7 @@ export default function ProjectDetailsClient({
                 <div className="arriba">
                   <div>
                     <h3>{inc.title}</h3>
-                    <small>{[fecha(inc.createdAt), inc.assignedTo && `A cargo de ${inc.assignedTo}`].filter(Boolean).join(" · ")}</small>
+                    <small>{[fecha(inc.createdAt), inc.assignedTo && `A cargo de ${inc.assignedTo}`, inc.authorName && `Avisó ${inc.authorName}`].filter(Boolean).join(" · ")}</small>
                   </div>
                   <span className="botones">
                     <button type="button" className="icono-btn" aria-label={`Editar ${inc.title}`} title="Editar" onClick={() => setEditingIncident(inc)}><Icono n="editar" /></button>
@@ -820,7 +559,7 @@ export default function ProjectDetailsClient({
                 <ul className="lista-lineas">
                   {project.expenses.map((e: any) => (
                     <li key={e.id} className="gasto">
-                      <span><b>{e.concept}</b><br /><small>{[PARTIDAS[e.category] ?? e.category, e.supplier].filter(Boolean).join(" · ")}</small></span>
+                      <span><b>{e.concept}</b><br /><small>{[PARTIDAS[e.category] ?? e.category, e.supplier, fecha(e.date), e.authorName && `Lo apuntó ${e.authorName}`].filter(Boolean).join(" · ")}{e.receipt && <> · <a className="enlace" href={`/api/tiques/${e.receipt.id}`} target="_blank" rel="noreferrer">Ver tique</a></>}</small></span>
                       <span style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                         <span className="importe"><b>{euros(e.amount)}</b><span className={`etq ${e.status === "PAGADO" ? "ok" : "aviso"}`}>{e.status === "PAGADO" ? "Pagado" : e.status === "PENDIENTE" ? "Pendiente" : "En revisión"}</span></span>
                         <span className="botones">
@@ -838,7 +577,8 @@ export default function ProjectDetailsClient({
           <div>
             <div className="glass-panel" style={{ padding: "24px" }}>
               <h3 style={{ fontSize: "16px", margin: "0 0 16px 0", fontWeight: "700" }}>Nuevo gasto</h3>
-              <form onSubmit={handleAddExpense} style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+              <form key={project.expenses.length} onSubmit={handleAddExpense} style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+                <Tique />
                 <div>
                   <label htmlFor="proj-12" className="campo">Concepto *</label>
                   <input id="proj-12" 
@@ -881,6 +621,10 @@ export default function ProjectDetailsClient({
                     placeholder="Ej.: Hormigones del Norte S.A."
                   />
                 </div>
+                <div className="dos-campos">
+                  <div><label htmlFor="proj-f" className="campo">Fecha</label><input id="proj-f" type="date" name="date" /></div>
+                  <div><label htmlFor="proj-nf" className="campo">Nº de factura</label><input id="proj-nf" type="text" name="invoiceNumber" maxLength={50} /></div>
+                </div>
                 <button type="submit" disabled={loading} className="btn-primary" style={{ padding: "10px", fontSize: "14px", width: "100%" }}>
                   {loading ? "Añadiendo..." : "Guardar gasto"}
                 </button>
@@ -889,46 +633,6 @@ export default function ProjectDetailsClient({
           </div>
         </div>
       )}
-      {/* Lightbox Modal for Photos */}
-      {previewModalImage && (
-        <div 
-          onClick={() => setPreviewModalImage(null)}
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "var(--velo)",
-            zIndex: 400,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: "20px"
-          }}
-        >
-          <div style={{ position: "relative", maxWidth: "90vw", maxHeight: "90vh" }} onClick={(e) => e.stopPropagation()}>
-            <button
-              onClick={() => setPreviewModalImage(null)}
-              style={{
-                position: "absolute",
-                top: "-36px",
-                right: "0",
-                background: "transparent",
-                border: "none",
-                color: "var(--text-primary)",
-                fontSize: "28px",
-                cursor: "pointer"
-              }}
-            >
-              <Icono n="cerrar" />
-            </button>
-            <img 
-              src={previewModalImage} 
-              alt="Foto de obra ampliada" 
-              style={{ maxWidth: "100%", maxHeight: "85vh", borderRadius: "10px", border: "2px solid var(--surface-border)" }} 
-            />
-          </div>
-        </div>
-      )}
-
       {/* MODAL: EDITAR HITO */}
       {editingMilestone && (
         <Ventana titulo="Editar hito" cerrar={() => setEditingMilestone(null)}>
@@ -953,120 +657,6 @@ export default function ProjectDetailsClient({
               </div>
               <div style={{ display: "flex", gap: "10px", marginTop: "10px" }}>
                 <button type="button" onClick={() => setEditingMilestone(null)} className="btn-secondary" style={{ flex: 1, padding: "10px" }}>Cancelar</button>
-                <button type="submit" disabled={loading} className="btn-primary" style={{ flex: 1, padding: "10px" }}>{loading ? "Guardando..." : "Guardar Cambios"}</button>
-              </div>
-            </form>
-        </Ventana>
-      )}
-
-      {/* MODAL: EDITAR PARTE DIARIO */}
-      {editingDailyReport && (
-        <Ventana titulo="Editar parte" cerrar={() => setEditingDailyReport(null)}>
-            <form onSubmit={handleUpdateDailyReport} style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
-              <input type="hidden" name="id" value={editingDailyReport.id} />
-              <div>
-                <label htmlFor="proj-18" className="campo">Resumen del día *</label>
-                <input id="proj-18" 
-                  type="text" 
-                  name="title" 
-                  required 
-                  defaultValue={editingDailyReport.title}
-                />
-              </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
-                <div>
-                  <label htmlFor="proj-19" className="campo">Clima</label>
-                  <select id="proj-19" 
-                    name="weather" 
-                    defaultValue={editingDailyReport.weather || "Soleado"}
-                  >
-                    <option value="Soleado">Soleado</option>
-                    <option value="Nublado">Nublado</option>
-                    <option value="Lluvia ligera">Lluvia ligera</option>
-                    <option value="Temporal / Viento">Temporal</option>
-                  </select>
-                </div>
-                <div>
-                  <label htmlFor="proj-20" className="campo">Operarios</label>
-                  <input id="proj-20" 
-                    type="number" 
-                    name="workersCount" 
-                    defaultValue={editingDailyReport.workersCount || 0}
-                  />
-                </div>
-              </div>
-              <div>
-                <label htmlFor="proj-21" className="campo">Qué se ha hecho *</label>
-                <textarea id="proj-21" 
-                  name="notes" 
-                  required
-                  rows={4}
-                  defaultValue={editingDailyReport.notes}
-                />
-              </div>
-              <div>
-                <label htmlFor="proj-22" className="campo">Foto</label>
-                <input id="proj-22" 
-                  type="file" 
-                  accept="image/*" 
-                  onChange={async (e) => {
-                    const file = e.target.files?.[0];
-                    if (file) {
-                      try {
-                        const compressed = await compressImage(file);
-                        setEditReportImage(compressed);
-                      } catch {
-                        const reader = new FileReader();
-                        reader.onloadend = () => setEditReportImage(reader.result as string);
-                        reader.readAsDataURL(file);
-                      }
-                    }
-                  }}
-                  style={{ width: "100%", fontSize: "14px", color: "var(--text-secondary)", padding: "8px", borderRadius: "6px", border: "1px dashed var(--surface-border)", background: "var(--relleno)" }} 
-                />
-                {(editReportImage !== undefined ? editReportImage : editingDailyReport.imageUrl) && (
-                  <div style={{ marginTop: "8px", position: "relative", display: "inline-block" }}>
-                    <img 
-                      src={editReportImage !== undefined ? editReportImage! : editingDailyReport.imageUrl} 
-                      alt="Vista previa" 
-                      style={{ width: "100px", height: "70px", objectFit: "cover", borderRadius: "6px", border: "2px solid var(--accent-primary)" }}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setEditReportImage(null)}
-                      style={{ position: "absolute", top: "-6px", right: "-6px", background: "var(--mal-fondo)", color: "#fff", border: "none", borderRadius: "50%", width: "18px", height: "18px", fontSize: "14px", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
-                    >
-                      <Icono n="cerrar" />
-                    </button>
-                  </div>
-                )}
-              </div>
-              <div>
-                <label className="campo">Firma</label>
-                {(editReportSignature !== undefined ? editReportSignature : editingDailyReport.signatureUrl) ? (
-                  <div style={{ display: "flex", alignItems: "center", gap: "12px", background: "var(--relleno)", padding: "10px", borderRadius: "8px", border: "1px solid var(--surface-border)" }}>
-                    <img 
-                      src={editReportSignature !== undefined ? editReportSignature! : editingDailyReport.signatureUrl} 
-                      alt="Firma" 
-                      style={{ height: "36px", background: "#fff", borderRadius: "4px", padding: "2px 8px" }} 
-                    />
-                    <div style={{ flex: 1, fontSize: "14px", color: "var(--ok)", fontWeight: "600" }}>✓ Firma registrada</div>
-                    <button type="button" onClick={() => setEditReportSignature(null)} style={{ color: "var(--mal)", fontSize: "14px", background: "none", border: "none", cursor: "pointer", textDecoration: "underline" }}>Eliminar firma</button>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setShowEditSignaturePad(true)}
-                    className="btn-secondary"
-                    style={{ width: "100%", padding: "9px", fontSize: "14px", gap: "8px", justifyContent: "center" }}
-                  >
-                    <Icono n="firma" />
-                    <span>Firmar con el dedo o ratón</span>
-                  </button>
-                )}
-              </div>
-              <div style={{ display: "flex", gap: "10px", marginTop: "10px" }}>
-                <button type="button" onClick={() => setEditingDailyReport(null)} className="btn-secondary" style={{ flex: 1, padding: "10px" }}>Cancelar</button>
                 <button type="submit" disabled={loading} className="btn-primary" style={{ flex: 1, padding: "10px" }}>{loading ? "Guardando..." : "Guardar Cambios"}</button>
               </div>
             </form>
@@ -1193,6 +783,7 @@ export default function ProjectDetailsClient({
                   >
                     <option value="PAGADO">Pagado</option>
                     <option value="PENDIENTE">Pendiente</option>
+                    <option value="EN_REVISION">En revisión</option>
                   </select>
                 </div>
               </div>
@@ -1202,29 +793,6 @@ export default function ProjectDetailsClient({
               </div>
             </form>
         </Ventana>
-      )}
-
-      {/* Signature Pad Modals */}
-      {showSignaturePad && (
-        <SignaturePad
-          title="Firma del parte"
-          onSave={(dataUrl) => {
-            setReportSignature(dataUrl);
-            setShowSignaturePad(false);
-          }}
-          onCancel={() => setShowSignaturePad(false)}
-        />
-      )}
-
-      {showEditSignaturePad && (
-        <SignaturePad
-          title="Modificar Firma del parte"
-          onSave={(dataUrl) => {
-            setEditReportSignature(dataUrl);
-            setShowEditSignaturePad(false);
-          }}
-          onCancel={() => setShowEditSignaturePad(false)}
-        />
       )}
 
       {/* Upgrade Modal for Expired Trial or Pro Limits */}

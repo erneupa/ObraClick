@@ -22,7 +22,7 @@ export default async function ProjectDetailPage({
   const [user, project] = await Promise.all([
     prisma.user.findUnique({
       where: { email: session.user.email },
-      select: { plan: true, trialEndsAt: true },
+      select: { id: true, plan: true, trialEndsAt: true, teamMembers: { select: { id: true, name: true }, orderBy: { name: "asc" } } },
     }),
     prisma.project.findFirst({
       where: { 
@@ -31,14 +31,16 @@ export default async function ProjectDetailPage({
       },
       include: {
         milestones: { orderBy: { order: "asc" } },
-        dailyReports: { orderBy: { createdAt: "desc" } },
+        dailyReports: { orderBy: { createdAt: "desc" }, include: { photos: { select: { id: true }, orderBy: { createdAt: "asc" } } } },
         incidents: { orderBy: { createdAt: "desc" } },
-        expenses: { orderBy: { date: "desc" } },
+        expenses: { orderBy: { date: "desc" }, include: { receipt: { select: { id: true } } } },
+        extras: { orderBy: { createdAt: "desc" } },
+        timeEntries: { orderBy: [{ date: "desc" }, { createdAt: "desc" }] },
       },
     }),
   ]);
 
-  if (!project) {
+  if (!project || !user) {
     notFound();
   }
 
@@ -56,13 +58,15 @@ export default async function ProjectDetailPage({
             textDecoration: "none"
           }}
         >
-          ← Volver al listado de obras
+          ← Todas las obras
         </Link>
       </div>
 
       <ProjectDetailsClient 
         project={project} 
-        userPlan={user?.plan || "FREE"}
+        userId={user.id}
+        equipo={user.teamMembers}
+        userPlan={user.plan || "FREE"}
         trialEndsAt={user?.trialEndsAt ? user.trialEndsAt.toISOString() : null}
       />
     </div>

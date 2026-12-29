@@ -53,7 +53,7 @@ export default function SubscriptionClient({ currentPlan, projectCount, teamCoun
           <ul>
             <li>1 obra {!isPro && <span className="text-secondary">(tienes {projectCount})</span>}</li>
             <li>2 personas en el equipo {!isPro && <span className="text-secondary">(tienes {teamCount})</span>}</li>
-            <li>Partes, hitos, gastos e incidencias</li>
+            <li>Presupuestos, partes, horas y gastos</li>
             <li>PDF con marca de agua</li>
           </ul>
           {isPro && <button type="button" className="btn-secondary" disabled={cargando} onClick={() => cambiar(false)}>Dejar el plan Pro</button>}

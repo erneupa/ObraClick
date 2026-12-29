@@ -1,6 +1,7 @@
 "use client";
 
-import { signIn, signOut } from "next-auth/react";
+import { signIn } from "next-auth/react";
+import { salir } from "@/components/CerrarSesion";
 
 export function LoginButton({ text = "Continuar con Google" }: { text?: string }) {
   return (
@@ -20,7 +21,7 @@ export function LogoutButton({ showText = false }: { showText?: boolean }) {
   return (
     <button
       type="button"
-      onClick={() => signOut({ callbackUrl: "/" })}
+      onClick={salir}
       title="Cerrar sesión"
       aria-label="Cerrar sesión"
       className="btn-logout-icon"

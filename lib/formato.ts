@@ -15,3 +15,20 @@ export function diasDePrueba(plan: string | null | undefined, fin: Date | string
   if (plan === "PRO" || plan === "ENTERPRISE" || !fin) return null;
   return Math.max(0, Math.ceil((new Date(fin).getTime() - Date.now()) / 86_400_000));
 }
+
+/** Totales de un presupuesto. Cada línea se redondea a céntimos, como en una factura. */
+export function totales(items: { quantity: number; price: number }[], iva: number) {
+  const c = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+  const base = c(items.reduce((s, i) => s + c(i.quantity * i.price), 0));
+  const cuota = c((base * iva) / 100);
+  return { base, cuota, total: c(base + cuota) };
+}
+
+export const UNIDADES = ["ud", "m²", "ml", "m³", "h", "día", "kg", "pa"];
+
+export const ESTADOS_PRESUPUESTO: Record<string, { texto: string; clase: string }> = {
+  BORRADOR: { texto: "Borrador", clase: "" },
+  ENVIADO: { texto: "Enviado", clase: "azul" },
+  ACEPTADO: { texto: "Aceptado", clase: "ok" },
+  RECHAZADO: { texto: "Rechazado", clase: "mal" },
+};

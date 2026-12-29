@@ -145,3 +145,12 @@ export async function sendPasswordResetEmail(to: string, userName: string, reset
     ),
   });
 }
+
+/** Aviso a la empresa de que su cliente ha contestado a un presupuesto o a un extra. */
+export async function sendDecisionEmail(to: string, titulo: string, detalle: string, ruta: string) {
+  return sendEmail({
+    to,
+    subject: titulo,
+    html: plantilla(escapeHtml(titulo), `<p style="margin:0;">${escapeHtml(detalle)}</p>`, "Verlo en CertiObra", `${getSiteUrl()}${ruta}`),
+  });
+}

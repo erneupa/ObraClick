@@ -17,7 +17,7 @@ export default async function FinanzasPage() {
     include: {
       projects: {
         include: {
-          expenses: true,
+          expenses: { include: { receipt: { select: { id: true } } } },
         },
       },
     },

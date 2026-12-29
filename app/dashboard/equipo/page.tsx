@@ -15,7 +15,11 @@ export default async function EquipoPage() {
   const user = await prisma.user.findUnique({
     where: { email: session.user.email },
     include: {
-      teamMembers: { orderBy: { createdAt: "desc" } },
+      teamMembers: {
+        orderBy: { createdAt: "desc" },
+        select: { id: true, name: true, role: true, email: true, phone: true, company: true, hourlyCost: true, accountId: true, inviteExpires: true, assignments: { select: { projectId: true } } },
+      },
+      projects: { where: { status: { not: "FINALIZADA" } }, select: { id: true, name: true }, orderBy: { createdAt: "desc" } },
     },
   });
 
@@ -23,7 +27,7 @@ export default async function EquipoPage() {
 
   return (
     <div style={{ maxWidth: "1280px", margin: "0 auto" }}>
-      <TeamClient initialMembers={members} />
+      <TeamClient initialMembers={members} obras={user?.projects ?? []} />
     </div>
   );
 }

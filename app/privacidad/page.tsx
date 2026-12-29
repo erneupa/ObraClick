@@ -61,6 +61,7 @@ export default function PrivacidadPage() {
               <p style={{ margin: 0 }}>
                 Cuando el usuario (constructora, arquitecto o promotor) introduce en CertiObra datos de carácter personal relativos a operarios, subcontratas, técnicos o clientes finales (por ejemplo, en el módulo de Equipo o en Partes Diarios), el <strong>Usuario actúa como Responsable del Tratamiento</strong> y <strong>CertiObra actúa en calidad de Encargado del Tratamiento</strong>. CertiObra tratará dichos datos únicamente siguiendo las instrucciones documentadas del cliente y aplicará medidas técnicas y organizativas para garantizar su estricta confidencialidad.
               </p>
+              <p style={{ margin: "10px 0 0" }}>Lo mismo ocurre cuando una persona del equipo entra con su propia cuenta: los partes, las horas, los tiques y los avisos que apunta pertenecen a la empresa que la invitó, que es quien decide sobre ellos. También cuando un cliente acepta un presupuesto o un extra: se guardan su nombre, la fecha y, si la dibuja, su firma.</p>
             </div>
 
             <div>

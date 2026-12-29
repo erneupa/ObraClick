@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import { exportUserData, deleteUserAccount } from "@/lib/actions";
-import { signOut } from "next-auth/react";
+import { salir } from "@/components/CerrarSesion";
 import Link from "next/link";
 import { toast } from "./ToastProvider";
 import Icono from "@/components/Icono";
 import Ventana from "@/components/Ventana";
 
-export default function PrivacyGdprSettings() {
+export default function PrivacyGdprSettings({ operario = false }: { operario?: boolean }) {
   const [downloading, setDownloading] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -37,7 +37,7 @@ export default function PrivacyGdprSettings() {
     try {
       await deleteUserAccount();
       toast("Tu cuenta y todos tus datos han sido eliminados conforme al RGPD.", "info");
-      signOut({ callbackUrl: "/" });
+      salir();
     } catch (err: unknown) {
       toast(err instanceof Error ? err.message : "Error al eliminar la cuenta", "error");
       setDeleting(false);
@@ -49,11 +49,11 @@ export default function PrivacyGdprSettings() {
       <h2 className="panel-tit">Tus datos y tu cuenta</h2>
       <div style={{ display: "grid", gap: "18px" }}>
         <div>
-          <p style={{ margin: "0 0 10px", lineHeight: 1.5 }}>Descarga una copia de tus obras, hitos, gastos y partes.</p>
+          <p style={{ margin: "0 0 10px", lineHeight: 1.5 }}>{operario ? "Descarga una copia de tus datos y de tus horas." : "Descarga una copia de tus obras, presupuestos, gastos, partes y equipo."}</p>
           <button type="button" onClick={handleExportData} disabled={downloading} className="btn-secondary"><Icono n="descargar" />{downloading ? "Preparando…" : "Descargar mis datos"}</button>
         </div>
         <div style={{ borderTop: "1px solid var(--surface-border)", paddingTop: "18px" }}>
-          <p style={{ margin: "0 0 10px", lineHeight: 1.5 }}>Si borras la cuenta, se borran también todas tus obras. No se puede deshacer.</p>
+          <p style={{ margin: "0 0 10px", lineHeight: 1.5 }}>{operario ? "Al borrar la cuenta dejas de poder entrar. Los partes y las horas que apuntaste siguen en la empresa." : "Si borras la cuenta, se borran también todas tus obras y presupuestos. No se puede deshacer."}</p>
           <button type="button" onClick={() => setShowDeleteModal(true)} className="btn-secondary" style={{ color: "var(--mal)", borderColor: "var(--mal)" }}><Icono n="borrar" />Eliminar mi cuenta</button>
         </div>
         <p style={{ margin: 0, display: "flex", gap: "8px 18px", flexWrap: "wrap" }}>
@@ -64,7 +64,7 @@ export default function PrivacyGdprSettings() {
       {/* Confirmation Modal */}
       {showDeleteModal && (
         <Ventana titulo="¿Eliminar tu cuenta para siempre?" cerrar={() => setShowDeleteModal(false)}>
-          <p style={{ margin: "0 0 22px", lineHeight: 1.5 }}>Se borrarán todas tus obras, hitos, gastos y partes. No se puede deshacer.</p>
+          <p style={{ margin: "0 0 22px", lineHeight: 1.5 }}>{operario ? "No podrás volver a entrar con ella. No se puede deshacer." : "Se borrarán todas tus obras, presupuestos, gastos y partes. No se puede deshacer."}</p>
           <div style={{ display: "flex", gap: "10px" }}>
             <button type="button" onClick={() => setShowDeleteModal(false)} className="btn-secondary" style={{ flex: 1 }}>Cancelar</button>
             <button type="button" onClick={handleDeleteAccount} disabled={deleting} className="btn-primary" style={{ flex: 1, background: "var(--mal-fondo)", borderColor: "var(--mal-fondo)" }}>{deleting ? "Borrando…" : "Borrar todo"}</button>

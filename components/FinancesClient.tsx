@@ -5,6 +5,7 @@ import { addExpense } from "@/lib/actions";
 import { toast } from "./ToastProvider";
 import Icono from "@/components/Icono";
 import Ventana from "@/components/Ventana";
+import Tique from "@/components/Tique";
 import { euros, fecha } from "@/lib/formato";
 
 interface FinancesClientProps {
@@ -136,7 +137,7 @@ export default function FinancesClient({ projects, expenses, totalBudget, totalS
           <ul className="lista-lineas">
             {filteredExpenses.map((e) => (
               <li key={e.id} className="gasto">
-                <span><b>{e.concept}</b><br /><small>{[e.project?.name, nombreCategoria[e.category] ?? e.category, e.supplier, e.invoiceNumber, fecha(e.date)].filter(Boolean).join(" · ")}</small></span>
+                <span><b>{e.concept}</b><br /><small>{[e.project?.name, nombreCategoria[e.category] ?? e.category, e.supplier, e.invoiceNumber, fecha(e.date), e.authorName && `Lo apuntó ${e.authorName}`].filter(Boolean).join(" · ")}{e.receipt && <> · <a className="enlace" href={`/api/tiques/${e.receipt.id}`} target="_blank" rel="noreferrer">Ver tique</a></>}</small></span>
                 <span className="importe"><b>{euros(e.amount)}</b><span className={`etq ${e.status === "PAGADO" ? "ok" : "aviso"}`}>{e.status === "PAGADO" ? "Pagado" : e.status === "PENDIENTE" ? "Pendiente" : "En revisión"}</span></span>
               </li>
             ))}
@@ -148,6 +149,7 @@ export default function FinancesClient({ projects, expenses, totalBudget, totalS
       {isOpen && (
         <Ventana titulo="Apuntar gasto" cerrar={() => setIsOpen(false)}>
             <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+              <Tique />
               <div>
                 <label htmlFor="fina-1" className="campo">Obra *</label>
                 <select id="fina-1" 
@@ -216,6 +218,8 @@ export default function FinancesClient({ projects, expenses, totalBudget, totalS
                   />
                 </div>
               </div>
+
+              <div><label htmlFor="fina-7" className="campo">Fecha</label><input id="fina-7" type="date" name="date" /></div>
 
               <div style={{ display: "flex", justifyContent: "flex-end", gap: "12px", marginTop: "12px" }}>
                 <button 
