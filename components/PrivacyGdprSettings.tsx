@@ -49,7 +49,7 @@ export default function PrivacyGdprSettings({ operario = false }: { operario?: b
       <h2 className="panel-tit">Tus datos y tu cuenta</h2>
       <div style={{ display: "grid", gap: "18px" }}>
         <div>
-          <p style={{ margin: "0 0 10px", lineHeight: 1.5 }}>{operario ? "Descarga una copia de tus datos y de tus horas." : "Descarga una copia de tus obras, presupuestos, gastos, partes y equipo."}</p>
+          <p style={{ margin: "0 0 10px", lineHeight: 1.5 }}>{operario ? "Descarga una copia de tus datos y de tus horas." : "Descarga una copia de tus obras, presupuestos, gastos, partes y equipo. Las fotos van en el PDF de cada parte."}</p>
           <button type="button" onClick={handleExportData} disabled={downloading} className="btn-secondary"><Icono n="descargar" />{downloading ? "Preparando…" : "Descargar mis datos"}</button>
         </div>
         <div style={{ borderTop: "1px solid var(--surface-border)", paddingTop: "18px" }}>

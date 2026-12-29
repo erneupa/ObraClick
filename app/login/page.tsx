@@ -23,7 +23,7 @@ export default async function LoginPage({
   const params = await searchParams;
   const session = await getServerSession(authOptions);
   
-  if (session) {
+  if (session?.user) {
     redirect("/dashboard");
   }
 

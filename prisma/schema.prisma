@@ -59,6 +59,7 @@ model User {
   sessions      Session[]
   projects      Project[]
   teamMembers   TeamMember[]
+  sessionVersion Int      @default(0) // Al cambiar la contraseña sube y cierra las demás sesiones
   quotes        Quote[]
 }
 

@@ -5,10 +5,12 @@ import CambiarClave, { type EstadoClave } from "@/components/CambiarClave";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
+import { demasiados } from "@/lib/limite";
 import { ROL_OPERARIO } from "@/lib/servidor";
 import PrivacyGdprSettings from "@/components/PrivacyGdprSettings";
 
 export const instant = false;
+export const metadata = { title: "Ajustes" };
 
 export default async function SettingsPage() {
   const session = await getServerSession(authOptions);
@@ -54,12 +56,13 @@ export default async function SettingsPage() {
     // La sesión se comprueba otra vez dentro de la acción
     const s = await getServerSession(authOptions);
     if (!s?.user?.email) return mal("Tu sesión ha caducado. Vuelve a entrar.");
+    if (demasiados(`clave:${s.user.email}`, 8, 15)) return mal("Demasiados intentos. Espera 15 minutos.");
     const user = await prisma.user.findUnique({ where: { email: s.user.email }, select: { password: true } });
     if (!user?.password) return mal("Entras con Google, así que tu contraseña se cambia allí.");
     if (!(await bcrypt.compare(actual, user.password))) return mal("La contraseña actual no es correcta.");
 
-    await prisma.user.update({ where: { email: s.user.email }, data: { password: await bcrypt.hash(nueva, 10) } });
-    return { ok: true, texto: "Contraseña cambiada." };
+    await prisma.user.update({ where: { email: s.user.email }, data: { password: await bcrypt.hash(nueva, 10), sessionVersion: { increment: 1 } } });
+    return { ok: true, texto: "Contraseña cambiada. Se ha cerrado la sesión en tus otros dispositivos." };
   }
 
   const isOAuth = !dbUser?.password;
@@ -92,7 +95,7 @@ export default async function SettingsPage() {
 
       <section className="glass-panel ajustes">
         <h2 className="panel-tit">Contraseña</h2>
-        {isOAuth ? <p style={{ margin: 0 }}>Entras con Google, así que tu contraseña se cambia en tu cuenta de Google.</p> : <CambiarClave accion={changePassword} />}
+        {isOAuth ? <p style={{ margin: 0 }}>Entras con Google, así que tu contraseña se cambia en tu cuenta de Google.</p> : <CambiarClave email={dbUser?.email ?? ""} accion={changePassword} />}
       </section>
 
       <section className="glass-panel ajustes"><PrivacyGdprSettings /></section>

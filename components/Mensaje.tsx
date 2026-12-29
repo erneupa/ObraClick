@@ -5,13 +5,13 @@ const aMedias = [true, true, false, false, false].map((completed) => ({ complete
 
 export default function Mensaje({ titulo, texto, children }: { titulo: string; texto: string; children: ReactNode }) {
   return (
-    <div className="mensaje">
+    <main className="mensaje">
       <div className="edif"><EdificioObra hitos={aMedias} /></div>
       <div>
         <h1>{titulo}</h1>
         <p>{texto}</p>
         <div className="acciones">{children}</div>
       </div>
-    </div>
+    </main>
   );
 }

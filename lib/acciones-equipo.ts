@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
+import { demasiados, miIp } from "@/lib/limite";
 import {
   ROL_OPERARIO,
   accesoObra,
@@ -90,6 +91,7 @@ export async function registrarOperario(formData: FormData) {
   if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail("INVALID", "Revisa tu nombre y tu correo.");
   if (password.length < 8 || password.length > 72) return fail("INVALID", "La contraseña debe tener entre 8 y 72 caracteres.");
   if (formData.get("acepta") !== "on") return fail("INVALID", "Tienes que aceptar los términos y la política de privacidad.");
+  if (demasiados(`alta:${await miIp()}`, 10, 60)) return fail("INVALID", "Demasiados intentos. Prueba dentro de una hora.");
   const inv = await invitacion(token);
   if (!inv) return fail("INVALID", CADUCADA);
   if (await prisma.user.findUnique({ where: { email }, select: { id: true } })) {

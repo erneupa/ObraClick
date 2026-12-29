@@ -5,6 +5,7 @@ import CreateProjectModal from "@/components/CreateProjectModal";
 import ProjectsListClient from "@/components/ProjectsListClient";
 
 export const instant = false;
+export const metadata = { title: "Obras" };
 
 export default async function ProjectsPage() {
   const session = await getServerSession(authOptions);

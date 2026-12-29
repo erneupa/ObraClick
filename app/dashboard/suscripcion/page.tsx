@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import SubscriptionClient from "@/components/SubscriptionClient";
 
 export const instant = false;
+export const metadata = { title: "Plan" };
 
 export default async function SubscriptionPage() {
   const session = await getServerSession(authOptions);

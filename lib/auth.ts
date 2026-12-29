@@ -5,6 +5,10 @@ import bcrypt from "bcryptjs";
 import { PrismaAdapter } from "@next-auth/prisma-adapter";
 import { prisma } from "./prisma";
 import { sendWelcomeEmail } from "./email";
+import { demasiados, ipDe, olvidar } from "./limite";
+
+// Se compara siempre con algo: así tarda lo mismo exista o no la cuenta
+const HASH_VACIO = "$2b$10$Ri3ExY2Eu2B82gnhnfOn3OLZ4hIpKy5iibwKC7NqQTOjNyPfzC7qm";
 
 if (process.env.NEXTAUTH_URL) {
   process.env.NEXTAUTH_URL = process.env.NEXTAUTH_URL.trim().replace(/\/$/, "");
@@ -29,11 +33,15 @@ export const authOptions: NextAuthOptions = {
         email: { label: "Email", type: "email" },
         password: { label: "Contraseña", type: "password" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, req) {
         if (!credentials?.email || !credentials?.password) {
           throw new Error("Por favor introduce tu email y contraseña");
         }
         const email = credentials.email.toLowerCase().trim();
+        const clave = `entrar:${ipDe(req?.headers)}:${email}`;
+        if (demasiados(clave, 8, 15) || demasiados(`entrar:${email}`, 40, 60)) {
+          throw new Error("Demasiados intentos. Espera 15 minutos o cambia la contraseña.");
+        }
         const user = await prisma.user.findUnique({
           where: { email },
         });
@@ -44,6 +52,7 @@ export const authOptions: NextAuthOptions = {
           "Correo o contraseña incorrectos. Si te registraste con Google, usa «Continuar con Google».";
 
         if (!user || !user.password) {
+          await bcrypt.compare(credentials.password, HASH_VACIO);
           throw new Error(invalidMessage);
         }
 
@@ -52,6 +61,7 @@ export const authOptions: NextAuthOptions = {
           throw new Error(invalidMessage);
         }
 
+        olvidar(clave);
         return user;
       },
     }),
@@ -68,6 +78,7 @@ export const authOptions: NextAuthOptions = {
         token.id = user.id;
         token.role = (user as any).role;
         token.plan = (user as any).plan || "FREE";
+        token.v = (user as any).sessionVersion ?? 0;
       }
       return token;
     },
@@ -76,22 +87,14 @@ export const authOptions: NextAuthOptions = {
         session.user.id = token.id as string;
         (session.user as any).role = token.role;
         (session.user as any).plan = token.plan || "FREE";
-        if (session.user.email) {
-          try {
-            const dbUser = await prisma.user.findUnique({
-              where: { email: session.user.email },
-              select: { plan: true, role: true },
-            });
-            if (dbUser?.plan) {
-              (session.user as any).plan = dbUser.plan;
-            }
-            if (dbUser?.role) {
-              (session.user as any).role = dbUser.role;
-            }
-          } catch (e) {
-            // fallback to token plan
-          }
-        }
+        const dbUser = await prisma.user.findUnique({
+          where: { id: token.id as string },
+          select: { plan: true, role: true, sessionVersion: true },
+        });
+        // Cuenta borrada, o contraseña cambiada desde que se abrió esta sesión: ya no vale
+        if (!dbUser || dbUser.sessionVersion !== (token.v ?? 0)) return { expires: session.expires };
+        (session.user as any).plan = dbUser.plan || "FREE";
+        (session.user as any).role = dbUser.role;
       }
       return session;
     },

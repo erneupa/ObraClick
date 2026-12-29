@@ -7,7 +7,7 @@ type Props = { nombre: string; rol: string; imagen?: string | null; isPro: boole
 
 export default function DashboardHeader({ nombre, rol, imagen, isPro, dias }: Props) {
   return (
-    <div className="cab-app">
+    <header className="cab-app">
       <div className="grupo">
         <Link href="/dashboard" className="marca-movil"><Logo t={30} />CertiObra</Link>
         {isPro ? <span className="etq ok">Pro</span> : dias !== null && (
@@ -22,6 +22,6 @@ export default function DashboardHeader({ nombre, rol, imagen, isPro, dias }: Pr
         <ThemeToggle />
         <span className="solo-ancho"><LogoutButton /></span>
       </div>
-    </div>
+    </header>
   );
 }

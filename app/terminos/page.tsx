@@ -2,121 +2,37 @@ import type { Metadata } from "next";
 import LandingHeader from "@/components/LandingHeader";
 import Pie from "@/components/landing/Pie";
 import s from "@/components/landing/landing.module.css";
+import { CONTACTO } from "@/lib/site";
 
-export const metadata: Metadata = {
-  title: "Términos y Condiciones de Uso",
-  description: "Términos generales de contratación y condiciones de uso de la plataforma de software para obras CertiObra.",
-  alternates: {
-    canonical: "/terminos",
-  },
-};
-
+export const metadata: Metadata = { title: "Términos de uso", description: "Condiciones de uso de CertiObra: prueba, plan Pro, datos y responsabilidad.", alternates: { canonical: "/terminos" } };
 export const instant = false;
 
-export default function TerminosPage() {
+export default function Pagina() {
   return (
     <div className={s.web}>
       <LandingHeader />
-
-      {/* Main Content */}
       <main className="legal">
-        <div className="glass-panel" style={{ padding: "48px 40px" }}>
-          <h1 style={{ margin: "0 0 14px" }}>
-            Términos y Condiciones de Contratación
-          </h1>
-          <p className="text-secondary" style={{ marginBottom: "32px", fontSize: "17px" }}>
-            Vigente desde Octubre de 2026. Regula el acceso y la contratación de los servicios de la plataforma CertiObra.
-          </p>
-
-          <section style={{ display: "flex", flexDirection: "column", gap: "28px", lineHeight: "1.7", color: "var(--text-secondary)", fontSize: "17px" }}>
-            <div>
-              <h2 style={{ fontSize: "22px", color: "var(--text-primary)", margin: "0 0 8px 0" }}>1. Objeto y Ámbito de Aplicación</h2>
-              <p style={{ margin: 0 }}>
-                Las presentes Condiciones Generales regulan el acceso y uso de la plataforma digital CertiObra (el &quot;Servicio&quot;), ofrecida por el equipo titular de CertiObra como solución de software en la nube dirigida a profesionales de la construcción, reformas, arquitectura, promotoras e ingenierías (B2B), así como a usuarios del sector.
-              </p>
-            </div>
-
-            <div>
-              <h2 style={{ fontSize: "22px", color: "var(--text-primary)", margin: "0 0 8px 0" }}>2. Planes, Precios e Impuestos</h2>
-              <ul style={{ paddingLeft: "20px", margin: 0, display: "flex", flexDirection: "column", gap: "6px" }}>
-                <li><strong>Plan Free:</strong> Gratuito (0€/mes) con capacidad para 1 obra activa y hasta 2 miembros de equipo.</li>
-                <li><strong>Plan Pro:</strong> Cuota mensual recurrente de 79€/mes (o equivalente anual), que otorga obras y equipo ilimitados.</li>
-                <li><strong>Plan Enterprise:</strong> Cuota personalizada según las dimensiones del grupo constructor.</li>
-                <li><strong>Impuestos:</strong> Los precios indicados no incluyen el Impuesto sobre el Valor Añadido (IVA español del 21%), el cual se desglosa y aplica en la correspondiente factura deducible.</li>
-              </ul>
-            </div>
-
-            <div>
-              <h2 style={{ fontSize: "22px", color: "var(--text-primary)", margin: "0 0 8px 0" }}>3. Sin Permanencia y Cancelación</h2>
-              <p style={{ margin: 0 }}>
-                Las suscripciones de CertiObra no exigen compromiso de permanencia. El usuario puede cancelar o reducir su plan a Free en cualquier momento desde el panel de Suscripción con efecto al finalizar el ciclo de facturación en curso, sin penalización económica alguna.
-              </p>
-            </div>
-
-            <div>
-              <h2 style={{ fontSize: "22px", color: "var(--text-primary)", margin: "0 0 8px 0" }}>4. Derecho de Desistimiento</h2>
-              <p style={{ margin: 0 }}>
-                En caso de que el cliente ostente la condición legal de consumidor conforme al Real Decreto Legislativo 1/2007, dispondrá de un plazo de 14 días naturales desde la contratación para desistir del contrato sin justificación. Para profesionales y empresas (B2B), las cuotas devengadas no son reembolsables una vez activado el acceso a las herramientas del software.
-              </p>
-            </div>
-
-            <div>
-              <h2 style={{ fontSize: "22px", color: "var(--text-primary)", margin: "0 0 8px 0" }}>5. Propiedad y Custodia de los Datos de Obra</h2>
-              <p style={{ margin: 0 }}>
-                El cliente conserva la propiedad íntegra e incondicional de todos los datos introducidos: mediciones, albaranes, partes fotográficos diarios, presupuestos y certificaciones. CertiObra garantiza el derecho del cliente a exportar sus datos en cualquier momento durante la vigencia de la suscripción.
-              </p>
-            </div>
-
-            <div>
-              <h2 style={{ fontSize: "22px", color: "var(--text-primary)", margin: "0 0 8px 0" }}>6. Nivel de Servicio (SLA) y Disponibilidad</h2>
-              <p style={{ margin: 0 }}>
-                CertiObra se compromete a realizar sus mejores esfuerzos técnicos para garantizar una disponibilidad operativa mensual de al menos el 99.8%, realizando copias de seguridad continuas para prevenir cualquier pérdida accidental de registros de obra.
-              </p>
-            </div>
-
-            <div style={{ background: "var(--tinte-mal)", border: "1px solid var(--mal)", borderRadius: "10px", padding: "20px" }}>
-              <h2 style={{ fontSize: "22px", color: "var(--mal)", margin: "0 0 8px 0" }}>
-                7. Exclusión Expresa de Responsabilidad Técnica y Constructiva (LOE / CTE)
-              </h2>
-              <p style={{ margin: "0 0 10px 0", color: "var(--text-secondary)" }}>
-                CertiObra es única y exclusivamente un <strong>proveedor de software informático y administrativo en la nube</strong>. En ningún caso CertiObra, su titular ni sus creadores, desarrolladores o colaboradores ostentan la condición de:
-              </p>
-              <ul style={{ paddingLeft: "20px", margin: "0 0 10px 0", color: "var(--text-secondary)", display: "flex", flexDirection: "column", gap: "6px" }}>
-                <li>Director de Obra, Director de Ejecución de la Obra o Proyectista conforme a la <strong>Ley 38/1999, de 5 de noviembre, de Ordenación de la Edificación (LOE)</strong>.</li>
-                <li>Coordinador de Seguridad y Salud en fase de ejecución conforme al <strong>Real Decreto 1627/1997</strong> ni técnico en prevención de riesgos laborales.</li>
-                <li>Auditor ni certificador oficial de ensayos de materiales, estructuras o instalaciones sujetas al <strong>Código Técnico de la Edificación (CTE)</strong>.</li>
-              </ul>
-              <p style={{ margin: 0, color: "var(--text-secondary)" }}>
-                El usuario y sus técnicos competentes son los <strong>únicos y exclusivos responsables</strong> de la veracidad de los datos introducidos, de la ejecución material de los tajos, del cumplimiento de las normativas de seguridad laboral y de las certificaciones emitidas ante promotores, bancos o colegios oficiales.
-              </p>
-            </div>
-
-            <div>
-              <h2 style={{ fontSize: "22px", color: "var(--text-primary)", margin: "0 0 8px 0" }}>8. Límite Máximo de Responsabilidad e Indemnización</h2>
-              <p style={{ margin: "0 0 8px 0" }}>
-                En la máxima medida permitida por la legislación aplicable:
-              </p>
-              <ul style={{ paddingLeft: "20px", margin: 0, display: "flex", flexDirection: "column", gap: "6px" }}>
-                <li><strong>Cap Económico:</strong> La responsabilidad económica total y acumulada de CertiObra frente al usuario por cualquier concepto (contractual, extracontractual, culpa o negligencia) quedará <strong>estrictamente limitada al importe total efectivamente abonado por el usuario en concepto de cuotas de suscripción durante los últimos tres (3) meses anteriores al hecho causante</strong>, o a una cuantía máxima de cincuenta euros (50,00 €) en caso de usuarios del plan Free.</li>
-                <li><strong>Exclusión de Daños Indirectos:</strong> CertiObra no responderá en ningún caso por <strong>lucro cesante, pérdidas de beneficio, penalizaciones contractuales por retrasos en los plazos de obra, paralizaciones administrativas de tajos, multas de inspección de trabajo, ni daños emergentes, indirectos o morales</strong> derivados del uso, interrupción o fallo de la plataforma.</li>
-              </ul>
-            </div>
-
-            <div>
-              <h2 style={{ fontSize: "22px", color: "var(--text-primary)", margin: "0 0 8px 0" }}>9. Obligación de Custodia y Copias de Seguridad del Usuario</h2>
-              <p style={{ margin: 0 }}>
-                El usuario reconoce y acepta que es su deber profesional y legal conservar copias de seguridad locales y archivos originales de sus contratos, facturas oficiales, pólizas de seguro de responsabilidad civil decenal y documentación técnica ante posibles inspecciones de la Agencia Tributaria o litigios entre promotor y constructor.
-              </p>
-            </div>
-
-            <div>
-              <h2 style={{ fontSize: "22px", color: "var(--text-primary)", margin: "0 0 8px 0" }}>10. Legislación Aplicable y Jurisdicción Exclusiva</h2>
-              <p style={{ margin: 0 }}>
-                Las presentes condiciones se rigen por la legislación española. Para la resolución de cualesquiera controversias derivadas de la contratación B2B o uso de la plataforma, las partes se someten a la jurisdicción exclusiva de los <strong>Juzgados y Tribunales de la ciudad de Madrid (España)</strong>, con renuncia expresa a cualquier otro fuero que pudiera corresponderles.
-              </p>
-            </div>
-          </section>
-        </div>
+        <h1>Términos de uso</h1>
+        <p className="text-secondary">Última actualización: 29 de diciembre de 2026.</p>
+        <h2>La prueba</h2>
+        <p>Dura 14 días e incluye 1 obra y hasta 2 personas en el equipo. No pedimos tarjeta. Al terminar puedes seguir viendo y descargando lo que tienes, pero no añadir ni cambiar nada.</p>
+        <h2>El plan Pro</h2>
+        <p>Cuesta 79 € al mes más IVA, con obras y equipo sin límite. Durante la beta se activa escribiendo a <a href={`mailto:${CONTACTO}`}>{CONTACTO}</a>. No tiene permanencia: puedes dejarlo cuando quieras y no se cobra el mes siguiente.</p>
+        <p>Si lo contratas como consumidor, tienes 14 días para desistir.</p>
+        <h2>Tu cuenta</h2>
+        <p>Guarda bien tu contraseña y no la compartas: cada persona del equipo puede tener su propio acceso. Tú decides quién entra en tus obras y a quién mandas los enlaces de cliente. Quien tenga uno de esos enlaces puede abrirlo.</p>
+        <p>No uses CertiObra para subir contenido ilegal o datos de otras personas sin tener derecho a hacerlo.</p>
+        <h2>Tus datos</h2>
+        <p>Todo lo que apuntas es tuyo. Puedes descargarlo desde Ajustes y sacar los partes, presupuestos y certificaciones en PDF. Guarda tu propia copia de los documentos que la ley te obligue a conservar.</p>
+        <h2>Aceptar presupuestos y extras</h2>
+        <p>Cuando un cliente acepta un presupuesto o un extra se guardan su nombre, la fecha y, si la dibuja, su firma. No es una firma electrónica con certificado y CertiObra no comprueba la identidad de quien acepta.</p>
+        <h2>Funcionamiento del servicio</h2>
+        <p>Trabajamos para que CertiObra esté disponible, pero en la beta puede haber cortes, esperas al abrirlo y cambios. No prometemos un porcentaje de disponibilidad.</p>
+        <h2>Responsabilidad</h2>
+        <p>Quien usa CertiObra responde de lo que apunta y de la obra: su ejecución, los plazos, la seguridad, los impuestos y los permisos. Lo que lee la foto de un tique puede tener errores y hay que revisarlo.</p>
+        <p>Hasta donde permita la ley, la responsabilidad de CertiObra se limita a lo que hayas pagado en los últimos 3 meses. Esto no recorta los derechos que tengas como consumidor.</p>
+        <h2>Cambios y ley aplicable</h2>
+        <p>Si cambiamos algo importante de estos términos, avisaremos antes por correo. Se aplica la ley española. Si eres consumidor, puedes reclamar en los juzgados de tu domicilio.</p>
       </main>
       <Pie />
     </div>

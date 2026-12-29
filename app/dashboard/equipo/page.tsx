@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import TeamClient from "@/components/TeamClient";
 
 export const instant = false;
+export const metadata = { title: "Equipo" };
 
 export default async function EquipoPage() {
   const session = await getServerSession(authOptions);

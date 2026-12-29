@@ -2,30 +2,18 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "CertiObra — Software de Gestión de Obras",
+    name: "CertiObra",
     short_name: "CertiObra",
-    description: "Control presupuestario, partes diarios digitales con fotos y cronograma de obras.",
+    description: "Presupuestos, partes, horas y gastos de tus obras desde el móvil.",
+    lang: "es",
     start_url: "/dashboard",
     display: "standalone",
-    background_color: "#0b0f19",
-    theme_color: "#0b0f19",
-    orientation: "portrait-primary",
+    background_color: "#0b1330",
+    theme_color: "#1747e0",
     icons: [
-      {
-        src: "/icon.svg",
-        sizes: "any",
-        type: "image/svg+xml",
-      },
-      {
-        src: "/icon",
-        sizes: "32x32",
-        type: "image/png",
-      },
-      {
-        src: "/apple-icon",
-        sizes: "180x180",
-        type: "image/png",
-      },
+      { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
+      { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
 }

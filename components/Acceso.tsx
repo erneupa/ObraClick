@@ -7,11 +7,11 @@ import s from "@/components/landing/landing.module.css";
 export default function Acceso({ titulo, texto, volver, children }: { titulo: string; texto: string; volver?: string; children: ReactNode }) {
   return (
     <div className="acceso">
-      <div className={`lado ${s.lado}`}>
+      <header className={`lado ${s.lado}`}>
         <Marca />
-        <h2>Tus obras, apuntadas el mismo día</h2>
+        <p className="lema">Tus obras, apuntadas el mismo día</p>
         <div className="dibujo"><Edificio /></div>
-      </div>
+      </header>
       <main className="forma">
         <h1>{titulo}</h1>
         <p>{texto}</p>

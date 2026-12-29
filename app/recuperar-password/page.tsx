@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import ResetPasswordForm from "@/components/ResetPasswordForm";
 
 export const metadata: Metadata = {
-  title: "Recuperar Contraseña",
+  title: "Recuperar contraseña",
   description: "Restablece el acceso a tu cuenta en CertiObra.",
   alternates: {
     canonical: "/recuperar-password",

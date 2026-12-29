@@ -2,101 +2,44 @@ import type { Metadata } from "next";
 import LandingHeader from "@/components/LandingHeader";
 import Pie from "@/components/landing/Pie";
 import s from "@/components/landing/landing.module.css";
-import Link from "next/link";
+import { CONTACTO } from "@/lib/site";
 
-export const metadata: Metadata = {
-  title: "Política de Privacidad y Protección de Datos (RGPD)",
-  description: "Política de privacidad y tratamiento de datos personales conforme al Reglamento General de Protección de Datos (RGPD) en CertiObra.",
-  alternates: {
-    canonical: "/privacidad",
-  },
-};
-
+export const metadata: Metadata = { title: "Política de privacidad", description: "Qué datos guarda CertiObra, para qué, quién los trata y cómo borrarlos.", alternates: { canonical: "/privacidad" } };
 export const instant = false;
 
-export default function PrivacidadPage() {
+export default function Pagina() {
   return (
     <div className={s.web}>
       <LandingHeader />
-
-      {/* Main Content */}
       <main className="legal">
-        <div className="glass-panel" style={{ padding: "48px 40px" }}>
-          <h1 style={{ margin: "0 0 14px" }}>
-            Política de Privacidad y Protección de Datos
-          </h1>
-          <p className="text-secondary" style={{ marginBottom: "32px", fontSize: "17px" }}>
-            Última actualización: Octubre de 2026. Conforme al Reglamento General de Protección de Datos (RGPD) de la Unión Europea y la Ley Orgánica 3/2018 de Protección de Datos Personales y garantía de los derechos digitales.
-          </p>
-
-          <section style={{ display: "flex", flexDirection: "column", gap: "28px", lineHeight: "1.7", color: "var(--text-secondary)", fontSize: "17px" }}>
-            
-            <div>
-              <h2 style={{ fontSize: "22px", color: "var(--text-primary)", margin: "0 0 8px 0" }}>1. Responsable del Tratamiento</h2>
-              <p style={{ margin: "0 0 6px 0" }}>
-                <strong>Identidad:</strong> CertiObra (Equipo de Desarrollo Tecnológico y Titular del Servicio)<br />
-                <strong>Naturaleza:</strong> Plataforma de software en fase Beta y validación operativa<br />
-                <strong>Email de Privacidad y Ejercicio de Derechos (ARCO/RGPD):</strong> contacto@certiobra.es
-              </p>
-            </div>
-
-            <div>
-              <h2 style={{ fontSize: "22px", color: "var(--text-primary)", margin: "0 0 8px 0" }}>2. Fines y Base Jurídica del Tratamiento</h2>
-              <p style={{ margin: "0 0 8px 0" }}>Los datos personales son tratados con las siguientes finalidades y bases legítimas:</p>
-              <ul style={{ paddingLeft: "20px", margin: 0, display: "flex", flexDirection: "column", gap: "8px" }}>
-                <li>
-                  <strong>Gestión de la cuenta y prestación del servicio SaaS:</strong> Registro de usuarios, gestión de proyectos de obra, hitos, partes diarios y control de costes. <em>(Base: Ejecución de contrato - Art. 6.1.b RGPD).</em>
-                </li>
-                <li>
-                  <strong>Facturación y cobro de suscripciones:</strong> Emisión de facturas fiscales y procesamiento de pagos con Stripe. <em>(Base: Obligación legal tributaria y contable - Art. 6.1.c RGPD).</em>
-                </li>
-                <li>
-                  <strong>Comunicaciones de seguridad y servicio:</strong> Notificaciones sobre hitos, incidencias críticas y alertas presupuestarias. <em>(Base: Interés legítimo y ejecución contractual).</em>
-                </li>
-              </ul>
-            </div>
-
-            <div>
-              <h2 style={{ fontSize: "22px", color: "var(--text-primary)", margin: "0 0 8px 0" }}>3. Datos de Terceros y Encargo de Tratamiento (Art. 28 RGPD)</h2>
-              <p style={{ margin: 0 }}>
-                Cuando el usuario (constructora, arquitecto o promotor) introduce en CertiObra datos de carácter personal relativos a operarios, subcontratas, técnicos o clientes finales (por ejemplo, en el módulo de Equipo o en Partes Diarios), el <strong>Usuario actúa como Responsable del Tratamiento</strong> y <strong>CertiObra actúa en calidad de Encargado del Tratamiento</strong>. CertiObra tratará dichos datos únicamente siguiendo las instrucciones documentadas del cliente y aplicará medidas técnicas y organizativas para garantizar su estricta confidencialidad.
-              </p>
-              <p style={{ margin: "10px 0 0" }}>Lo mismo ocurre cuando una persona del equipo entra con su propia cuenta: los partes, las horas, los tiques y los avisos que apunta pertenecen a la empresa que la invitó, que es quien decide sobre ellos. También cuando un cliente acepta un presupuesto o un extra: se guardan su nombre, la fecha y, si la dibuja, su firma.</p>
-            </div>
-
-            <div>
-              <h2 style={{ fontSize: "22px", color: "var(--text-primary)", margin: "0 0 8px 0" }}>4. Plazo de Conservación</h2>
-              <p style={{ margin: 0 }}>
-                Los datos se conservarán mientras se mantenga la relación de suscripción activa y, posteriormente, durante los plazos legalmente exigibles para la prescripción de responsabilidades fiscales (4 años), contractuales (5 años) o las derivadas de la garantía decenal y registros de edificación conforme a la Ley de Ordenación de la Edificación (LOE).
-              </p>
-            </div>
-
-            <div>
-              <h2 style={{ fontSize: "22px", color: "var(--text-primary)", margin: "0 0 8px 0" }}>5. Medidas de Seguridad y Encriptación</h2>
-              <p style={{ margin: 0 }}>
-                Aplicamos cifrado en tránsito mediante protocolos TLS 1.3 / SSL de 256 bits, contraseñas hasheadas mediante algoritmos robustos (bcrypt) y aislamiento estricto por inquilino (*tenant isolation*) en bases de datos con copias de seguridad redundantes.
-              </p>
-            </div>
-
-            <div>
-              <h2 style={{ fontSize: "22px", color: "var(--text-primary)", margin: "0 0 8px 0" }}>6. Derechos del Usuario (ARCO-POL) y Cómo Ejercerlos</h2>
-              <p style={{ margin: "0 0 10px 0" }}>
-                Usted ostenta el derecho a:
-              </p>
-              <ul style={{ paddingLeft: "20px", margin: "0 0 10px 0", display: "flex", flexDirection: "column", gap: "6px" }}>
-                <li><strong>Acceso:</strong> Conocer qué datos personales tratamos sobre usted.</li>
-                <li><strong>Rectificación:</strong> Modificar datos inexactos desde su panel de Ajustes.</li>
-                <li><strong>Supresión (Derecho al Olvido):</strong> Solicitar el borrado irreversible de su cuenta y sus datos asociados.</li>
-                <li><strong>Portabilidad:</strong> Descargar una copia completa de sus datos en formato estructurado e interoperable (JSON).</li>
-                <li><strong>Limitación y Oposición:</strong> Limitar u oponerse a determinados tratamientos en los términos previstos en la ley.</li>
-              </ul>
-              <p style={{ margin: 0 }}>
-                Puede ejercer estos derechos directamente desde su panel de <Link href="/dashboard/settings" style={{ color: "var(--enlace)" }}>Ajustes de Cuenta</Link> o enviando un correo a <strong>contacto@certiobra.es</strong> con copia de su documento de identidad. Asimismo, tiene derecho a presentar una reclamación ante la <strong>Agencia Española de Protección de Datos (AEPD)</strong> en <a href="https://www.aepd.es" target="_blank" rel="noopener noreferrer" style={{ color: "var(--enlace)" }}>www.aepd.es</a>.
-              </p>
-            </div>
-
-          </section>
-        </div>
+        <h1>Política de privacidad</h1>
+        <p className="text-secondary">Última actualización: 29 de diciembre de 2026.</p>
+        <h2>Quién responde de tus datos</h2>
+        <p>CertiObra. Para cualquier duda o petición sobre tus datos, escribe a <a href={`mailto:${CONTACTO}`}>{CONTACTO}</a>.</p>
+        <h2>Qué guardamos y para qué</h2>
+        <ul>
+          <li><b>Tu cuenta:</b> nombre, correo, contraseña cifrada, empresa y NIF. Para que puedas entrar y usar el programa (contrato).</li>
+          <li><b>Lo que apuntas:</b> obras, presupuestos, partes, fotos, firmas, gastos, tiques, horas y contactos de tu equipo. Para darte el servicio (contrato).</li>
+          <li><b>Correos de servicio:</b> bienvenida, cambio de contraseña, incidencias urgentes y respuestas de tus clientes (contrato).</li>
+          <li><b>Datos técnicos:</b> la dirección IP y los registros del servidor, para evitar abusos y arreglar fallos (interés legítimo).</li>
+        </ul>
+        <p>No vendemos datos, no ponemos publicidad y no usamos herramientas para seguirte.</p>
+        <h2>Datos de tu equipo y de tus clientes</h2>
+        <p>La empresa que usa CertiObra es la responsable de los datos de sus trabajadores, subcontratas y clientes. CertiObra solo los guarda y los muestra por encargo suyo.</p>
+        <p>Si entras invitado por una empresa, tus partes, horas, tiques y avisos son de esa empresa. Si aceptas un presupuesto o un extra, la empresa ve tu nombre, la fecha y tu firma. Para verlos, corregirlos o borrarlos, habla con ella.</p>
+        <h2>Quién nos ayuda a dar el servicio</h2>
+        <ul>
+          <li><b>Render</b> (servidor) y <b>Neon</b> (base de datos), alojados en Fráncfort, Alemania.</li>
+          <li><b>Resend</b>, para enviar los correos.</li>
+          <li><b>Google</b>, solo si eliges entrar con tu cuenta de Google.</li>
+        </ul>
+        <p>Algunas de estas empresas son de Estados Unidos, así que ciertos datos pueden tratarse allí con las garantías que exige la ley europea.</p>
+        <h2>Cuánto tiempo los guardamos</h2>
+        <p>Mientras tengas la cuenta. Al eliminarla desde Ajustes se borran tus obras y todo lo que contienen. Pueden quedar durante un tiempo en copias de seguridad y registros técnicos, y conservaremos lo que la ley obligue.</p>
+        <h2>Cómo los protegemos</h2>
+        <p>La conexión va cifrada, las contraseñas se guardan de forma que nadie puede leerlas y cada empresa ve solo lo suyo. Al cambiar la contraseña se cierra la sesión en los demás dispositivos.</p>
+        <h2>Tus derechos</h2>
+        <p>Puedes ver, corregir, descargar o borrar tus datos desde Ajustes. También puedes pedirlo, u oponerte a un uso concreto, escribiendo a <a href={`mailto:${CONTACTO}`}>{CONTACTO}</a>. Si crees que no lo hemos hecho bien, puedes reclamar ante la <a href="https://www.aepd.es">Agencia Española de Protección de Datos</a>.</p>
       </main>
       <Pie />
     </div>

@@ -3,6 +3,8 @@
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
+import { createHash } from "node:crypto";
+import { demasiados, miIp } from "@/lib/limite";
 import { sendUrgentIncidentEmail, sendWelcomeEmail, sendPasswordResetEmail } from "@/lib/email";
 import { getSiteUrl } from "@/lib/site";
 import {
@@ -645,6 +647,8 @@ export async function downgradeToFree() {
 }
 
 // ================= AUTH =================
+// En la base de datos solo se guarda la huella del enlace, no el enlace
+const huella = (t: string) => createHash("sha256").update(t).digest("hex");
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD_LENGTH = 8;
 const MAX_PASSWORD_LENGTH = 72; // bcrypt ignora lo que exceda de 72 bytes
@@ -676,6 +680,10 @@ export async function registerUser(formData: FormData) {
 
   if (password.length > MAX_PASSWORD_LENGTH) {
     return { success: false as const, error: `La contraseña no puede superar los ${MAX_PASSWORD_LENGTH} caracteres` };
+  }
+
+  if (demasiados(`alta:${await miIp()}`, 10, 60)) {
+    return { success: false as const, error: "Demasiadas cuentas creadas desde esta conexión. Prueba dentro de una hora." };
   }
 
   const existing = await prisma.user.findUnique({
@@ -739,6 +747,10 @@ export async function requestPasswordReset(formData: FormData) {
     return { ok: false as const, error: "Introduce un correo electrónico válido" };
   }
 
+  if (demasiados(`recuperar:${await miIp()}`, 10, 60) || demasiados(`recuperar:${email}`, 3, 60)) {
+    return { ok: false as const, error: "Has pedido varios enlaces seguidos. Mira tu correo, también en spam, o espera una hora." };
+  }
+
   try {
     const user = await prisma.user.findUnique({
       where: { email },
@@ -758,7 +770,7 @@ export async function requestPasswordReset(formData: FormData) {
       await prisma.verificationToken.create({
         data: {
           identifier: email,
-          token,
+          token: huella(token),
           expires,
         },
       });
@@ -804,7 +816,7 @@ export async function resetPasswordWithToken(formData: FormData) {
 
   try {
     const tokenRecord = await prisma.verificationToken.findUnique({
-      where: { token },
+      where: { token: huella(token) },
     });
 
     if (!tokenRecord || new Date() > new Date(tokenRecord.expires)) {
@@ -818,12 +830,12 @@ export async function resetPasswordWithToken(formData: FormData) {
 
     await prisma.user.update({
       where: { email: tokenRecord.identifier },
-      data: { password: hashedPassword },
+      data: { password: hashedPassword, sessionVersion: { increment: 1 } },
     });
 
     // Eliminar el token usado
     await prisma.verificationToken.delete({
-      where: { token },
+      where: { token: huella(token) },
     });
 
     return { ok: true as const };

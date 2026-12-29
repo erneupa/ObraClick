@@ -92,6 +92,7 @@ export default function ProjectsListClient({ projects }: ProjectsListClientProps
           <p className="text-secondary" style={{ margin: 0 }}>{search ? "Prueba con otra palabra." : "Ninguna obra está en este estado."}</p>
         </div>
       ) : (
+        <h2 className="solo-lector">Lista de obras</h2>
         <div className="obras-rej">
           {filteredProjects.map((p) => (
             <ObraResumen key={p.id} obra={p} extra={

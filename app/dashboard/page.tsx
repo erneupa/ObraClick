@@ -7,6 +7,7 @@ import CreateProjectModal from "@/components/CreateProjectModal";
 import ObraResumen from "@/components/ObraResumen";
 
 export const instant = false;
+export const metadata = { title: "Inicio" };
 
 export default async function DashboardPage() {
   const session = await getServerSession(authOptions);

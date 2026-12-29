@@ -6,6 +6,7 @@ import Link from "next/link";
 import ProjectDetailsClient from "@/components/ProjectDetailsClient";
 
 export const instant = false;
+export const metadata = { title: "Obra" };
 
 export default async function ProjectDetailPage({
   params,

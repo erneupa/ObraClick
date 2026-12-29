@@ -15,6 +15,10 @@ const nextConfig: NextConfig = {
             value: "DENY",
           },
           {
+            key: "Content-Security-Policy",
+            value: "base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'",
+          },
+          {
             key: "X-Content-Type-Options",
             value: "nosniff",
           },
@@ -28,7 +32,7 @@ const nextConfig: NextConfig = {
           },
           {
             key: "Permissions-Policy",
-            value: "camera=(self), microphone=(), geolocation=(self)",
+            value: "camera=(self), microphone=(), geolocation=()",
           },
         ],
       },

@@ -1,11 +1,17 @@
 "use client";
 
 import { useActionState } from "react";
+import { signIn } from "next-auth/react";
 
 export type EstadoClave = { ok: boolean; texto: string } | null;
 
-export default function CambiarClave({ accion }: { accion: (previo: EstadoClave, datos: FormData) => Promise<EstadoClave> }) {
-  const [estado, enviar, enviando] = useActionState(accion, null);
+export default function CambiarClave({ accion, email }: { email: string; accion: (previo: EstadoClave, datos: FormData) => Promise<EstadoClave> }) {
+  const [estado, enviar, enviando] = useActionState(async (previo: EstadoClave, datos: FormData) => {
+    const r = await accion(previo, datos);
+    // El cambio cierra todas las sesiones; aquí se vuelve a entrar con la nueva
+    if (r?.ok) await signIn("credentials", { redirect: false, email, password: String(datos.get("newPassword")) });
+    return r;
+  }, null);
   return (
     <form action={enviar} style={{ display: "grid", gap: "16px" }}>
       <div>

@@ -229,7 +229,7 @@ input[type="checkbox"] { accent-color: var(--accent-primary); }
 /* Acceso */
 .acceso { min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .acceso .lado { background: #1747e0; color: #fff; display: flex; flex-direction: column; justify-content: space-between; padding: 32px 0 0 clamp(24px, 4vw, 56px); overflow: hidden; }
-.acceso .lado h2 { font-size: clamp(32px, 3.8vw, 50px); font-weight: 800; margin: 32px 32px 24px 0; max-width: 12em; }
+.acceso .lado .lema { font-size: clamp(32px, 3.8vw, 50px); font-weight: 800; margin: 32px 32px 24px 0; max-width: 12em; }
 .acceso .forma { display: flex; flex-direction: column; justify-content: center; width: 100%; max-width: 500px; margin: 0 auto; padding: 32px 20px 90px; }
 .acceso h1 { font-size: 32px; font-weight: 800; margin: 0 0 6px; }
 .acceso .forma > p { margin: 0 0 24px; color: var(--text-secondary); font-size: 16px; }
@@ -333,7 +333,7 @@ input[type="checkbox"] { accent-color: var(--accent-primary); }
 @media (max-width: 900px) {
   .acceso { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
   .acceso .lado { padding: 16px 20px; }
-  .acceso .lado h2, .acceso .lado .dibujo { display: none; }
+  .acceso .lado .lema, .acceso .lado .dibujo { display: none; }
   .acceso .forma { justify-content: flex-start; padding-top: 28px; }
 }
 @media (max-width: 768px) {
@@ -466,3 +466,10 @@ input[type="checkbox"] { accent-color: var(--accent-primary); }
   .presu-pie { bottom: calc(72px + env(safe-area-inset-bottom, 0px)); padding: 12px 14px; }
   .barra-movil :is(a, button) { flex: 1 1 auto !important; padding: 0 7px !important; font-size: 12.5px !important; letter-spacing: -0.01em; }
 }
+
+.legal a:not(.btn-primary) { text-decoration: underline; }
+.legal h1 { font-size: clamp(32px, 6vw, 46px); font-weight: 800; margin: 0 0 12px !important; }
+.legal h2 { font-size: 24px !important; font-weight: 800; margin: 36px 0 10px !important; }
+.solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.legal main p, .legal p { margin: 0 0 12px; }
+.legal ul { margin: 0 0 12px; padding-left: 22px; display: grid; gap: 8px; }

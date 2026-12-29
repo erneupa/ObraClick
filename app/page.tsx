@@ -8,6 +8,7 @@ import { contenido } from "@/lib/calculadoras/contenido";
 import s from "@/components/landing/landing.module.css";
 
 export const instant = false;
+export const metadata = { alternates: { canonical: "/" } };
 
 // El mismo texto se ve en la página y va en los datos estructurados.
 const preguntas: [string, string][] = [
@@ -32,12 +33,12 @@ const hitos: [string, boolean][] = [["Permisos", true], ["Cimentación", true], 
 
 export default async function HomePage() {
   const session = await getServerSession(authOptions);
-  const entrada = session ? "/dashboard" : "/login";
+  const entrada = session?.user ? "/dashboard" : "/login";
 
   return (
     <div className={s.web}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} />
-      <LandingHeader hasSession={!!session} />
+      <LandingHeader hasSession={!!session?.user} />
       <main>
         <section className={s.hero}>
           <div className={`${s.ancho} ${s.heroRej}`}>
@@ -45,7 +46,7 @@ export default async function HomePage() {
               <h1>Controla tus obras desde el móvil</h1>
               <p>Presupuestos que el cliente acepta con un enlace, partes con foto y firma, horas y gastos. Todo en un solo sitio, para ti y tu equipo.</p>
               <div className={s.botones}>
-                <Link href={entrada} className={s.amarillo}>{session ? "Ir a mi panel" : "Probar 14 días gratis"}</Link>
+                <Link href={entrada} className={s.amarillo}>{session?.user ? "Ir a mi panel" : "Probar 14 días gratis"}</Link>
                 <a href="#funciones" className={s.linea}>Ver qué hace</a>
               </div>
               <p className={s.peque}>Sin tarjeta y sin permanencia.</p>
@@ -61,7 +62,7 @@ export default async function HomePage() {
             <div className={s.mosaico}>
               <article>
                 <div className={`${s.campo} ${s.cAmarillo}`}><div className={s.hoja}>
-                  <h4>Parte del 14 de octubre</h4>
+                  <p className={s.titHoja}>Parte del 14 de octubre</p>
                   <p>Soleado, 6 operarios</p>
                   <svg viewBox="0 0 260 96" aria-hidden="true"><path fill="#9cc7f0" d="M0 0h260v96H0z" /><path fill="#c9ced8" d="M0 78h260v18H0z" /><path fill="#e4572e" d="M30 34h96v44H30z" /><path stroke="#fff" strokeWidth="2" d="M30 45h96M30 56h96M30 67h96M54 34v11M90 34v11M42 45v11M78 45v11M110 45v11M54 56v11M90 56v11M42 67v11M78 67v11" /><path fill="#0b1c5c" d="M150 22h8v56h-8zM206 22h8v56h-8zM144 40h76v6h-76z" /></svg>
                   <p>Levantado el muro de la fachada norte. Mañana, dinteles.</p>
@@ -73,7 +74,7 @@ export default async function HomePage() {
               </article>
               <article>
                 <div className={`${s.campo} ${s.cAzul}`}><div className={s.hoja}>
-                  <h4>Reforma calle Mayor</h4>
+                  <p className={s.titHoja}>Reforma calle Mayor</p>
                   <p>Gastado <b>40.750 €</b> de 62.000 €</p>
                   {gastos.map(([n, v, w]) => <div key={n} className={s.barra}><span>{n}</span><span>{v}</span><i><i style={{ width: `${w}%` }} /></i></div>)}
                 </div></div>
@@ -82,7 +83,7 @@ export default async function HomePage() {
               </article>
               <article>
                 <div className={`${s.campo} ${s.cLadrillo}`}><div className={s.hoja}>
-                  <h4>Incidencias abiertas</h4>
+                  <p className={s.titHoja}>Incidencias abiertas</p>
                   <ul className={s.inc}>{incidencias.map(([t, p, k]) => <li key={t}><span>{t}</span><b className={s[k]}>{p}</b></li>)}</ul>
                 </div></div>
                 <h3>Incidencias</h3>
@@ -90,7 +91,7 @@ export default async function HomePage() {
               </article>
               <article>
                 <div className={`${s.campo} ${s.cGris}`}><div className={s.hoja}>
-                  <h4>Así va tu obra</h4>
+                  <p className={s.titHoja}>Así va tu obra</p>
                   <p><b className={s.grande}>50 %</b> 3 de 6 hitos terminados</p>
                   <ul className={s.hitos}>{hitos.map(([t, ok]) => <li key={t} data-hecho={ok}>{t}</li>)}</ul>
                 </div></div>

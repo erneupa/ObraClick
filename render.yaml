@@ -1,10 +1,4 @@
-databases:
-  - name: obraclick-db
-    databaseName: obraclick_db
-    user: obraclick_user
-    plan: free
-    region: frankfurt
-
+# La base de datos está en Neon. Su dirección se pone a mano en Render (DATABASE_URL).
 services:
   - type: web
     name: obraclick
@@ -20,9 +14,7 @@ services:
       - key: NODE_ENV
         value: production
       - key: DATABASE_URL
-        fromDatabase:
-          name: obraclick-db
-          property: connectionString
+        sync: false
       - key: NEXTAUTH_SECRET
         generateValue: true
       # URL pública de la app (p. ej. https://certiobra.onrender.com o tu dominio propio).
@@ -35,6 +27,10 @@ services:
       - key: GOOGLE_CLIENT_SECRET
         sync: false
       - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: NEXTAUTH_URL
         sync: false
       # Tu email de propietario: único que puede activarse PRO sin pasarela de pago
       - key: ADMIN_EMAIL

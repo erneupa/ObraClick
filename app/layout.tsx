@@ -1,8 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/components/AuthProvider";
-import CookieBanner from "@/components/CookieBanner";
 import { ToastProvider } from "@/components/ToastProvider";
 import { getSiteUrl } from "@/lib/site";
 
@@ -11,16 +10,11 @@ const geistSans = Geist({
   subsets: ["latin"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
 const siteUrl = getSiteUrl();
 
 export const viewport: Viewport = {
-  themeColor: "#0b0f19",
-  colorScheme: "dark",
+  themeColor: "#1747e0",
+  colorScheme: "dark light",
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
@@ -29,31 +23,14 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "CertiObra | Software de Gestión, Partes y Certificación de Obras",
+    default: "CertiObra | Presupuestos, partes y gastos de obra desde el móvil",
     template: "%s | CertiObra",
   },
   description:
-    "Programa para llevar obras y reformas desde el móvil: partes diarios con foto y firma, hitos, gastos, incidencias y un enlace para que tu cliente vea el avance. 14 días gratis.",
+    "Programa para reformas y obras: presupuestos que el cliente acepta con un enlace, partes con foto y firma, horas y gastos. Prueba de 14 días sin tarjeta.",
   applicationName: "CertiObra",
   authors: [{ name: "CertiObra", url: siteUrl }],
   generator: "Next.js",
-  keywords: [
-    "software gestion obras",
-    "programa control de obras",
-    "app para obras y reformas",
-    "software construccion españa",
-    "diario de obra digital",
-    "control de costes construccion",
-    "software para arquitectos y aparejadores",
-    "app jefes de obra",
-    "programa reformas integrales",
-    "certificaciones de obra pdf",
-    "control de subcontratas y cuadrillas",
-    "software mediciones y presupuestos",
-    "seguimiento fotografico de obra",
-    "libro de ordenes digital",
-    "plataforma gestion proyectos construccion",
-  ],
   creator: "CertiObra",
   publisher: "CertiObra",
   category: "business",
@@ -67,17 +44,10 @@ export const metadata: Metadata = {
     address: false,
     telephone: false,
   },
-  alternates: {
-    canonical: "/",
-    languages: {
-      "es-ES": "/",
-      es: "/",
-    },
-  },
   openGraph: {
-    title: "CertiObra | Software de Control, Partes y Certificación de Obras",
+    title: "CertiObra | Presupuestos, partes y gastos de obra desde el móvil",
     description:
-      "Partes diarios con foto y firma, hitos, gastos e incidencias en un solo sitio. Tu cliente sigue el avance con un enlace.",
+      "Presupuestos que el cliente acepta con un enlace, partes con foto y firma, horas y gastos en un solo sitio.",
     url: siteUrl,
     siteName: "CertiObra",
     locale: "es_ES",
@@ -85,9 +55,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "CertiObra | Software de Gestión y Control de Obras",
+    title: "CertiObra | Tus obras desde el móvil",
     description:
-      "Partes con foto y firma, hitos, gastos e incidencias desde el móvil. 14 días gratis, sin tarjeta.",
+      "Presupuestos, partes con foto y firma, horas y gastos. 14 días gratis, sin tarjeta.",
   },
   robots: {
     index: true,
@@ -101,14 +71,8 @@ export const metadata: Metadata = {
     },
   },
   icons: {
-    icon: [
-      { url: "/icon.svg", type: "image/svg+xml" },
-      { url: "/icon", sizes: "32x32", type: "image/png" },
-      { url: "/favicon.ico" },
-    ],
-    apple: [
-      { url: "/apple-icon", sizes: "180x180", type: "image/png" },
-    ],
+    icon: [{ url: "/favicon.ico", sizes: "48x48" }, { url: "/icon.svg", type: "image/svg+xml" }],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
   },
   manifest: "/manifest.webmanifest",
 };
@@ -119,14 +83,14 @@ const jsonLdOrganization = {
   name: "CertiObra",
   alternateName: "CertiObra Software",
   url: siteUrl,
-  logo: `${siteUrl}/favicon.ico`,
+  logo: `${siteUrl}/icon-512.png`,
   description:
-    "Solución integral de software en la nube para constructoras, arquitectos y empresas de reformas en España y Latinoamérica.",
+    "Programa para llevar obras y reformas desde el móvil, para empresas de reformas y constructoras en España.",
   contactPoint: {
     "@type": "ContactPoint",
     contactType: "customer service",
     email: "contacto@certiobra.es",
-    availableLanguage: ["Spanish", "English"],
+    availableLanguage: ["Spanish"],
   },
 };
 
@@ -135,10 +99,9 @@ const jsonLdSoftwareApp = {
   "@type": "SoftwareApplication",
   name: "CertiObra",
   applicationCategory: "BusinessApplication",
-  operatingSystem: "Web, iOS, Android, macOS, Windows",
-  softwareVersion: "2.0",
+  operatingSystem: "Web",
   description:
-    "Software para gestión y control integral de obras y reformas: partes diarios, desviaciones presupuestarias, certificaciones e incidencias.",
+    "Presupuestos, partes diarios, horas, gastos e incidencias de obras y reformas.",
   // Sin aggregateRating: valoraciones inventadas en datos estructurados incumplen las
   // directrices de Google y pueden ser consideradas publicidad engañosa. Añádelo solo
   // cuando tengas reseñas reales y verificables.
@@ -159,8 +122,10 @@ const jsonLdSoftwareApp = {
     },
   ],
   featureList: [
-    "Diario de obra digital con foto y firma",
-    "Control de presupuestos y desviaciones en tiempo real",
+    "Presupuestos que el cliente acepta desde un enlace",
+    "Partes diarios con foto y firma, también sin cobertura",
+    "Horas y accesos del equipo",
+    "Gastos comparados con el presupuesto",
     "Hitos de la obra",
     "Registro y asignación de incidencias",
     "Certificaciones en PDF",
@@ -173,7 +138,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es" className={`${geistSans.variable} ${geistMono.variable}`} suppressHydrationWarning>
+    <html lang="es" className={geistSans.variable} suppressHydrationWarning>
       <head>
         {/* Aplica el tema guardado antes de pintar, también en las páginas sin botón de tema */}
         <script dangerouslySetInnerHTML={{ __html: `try{if((localStorage.getItem("certiobra-theme")||localStorage.getItem("obraclick-theme"))==="light")document.documentElement.dataset.theme="light"}catch(e){}` }} />
@@ -194,7 +159,6 @@ export default function RootLayout({
         <AuthProvider>
           <ToastProvider>
             {children}
-            <CookieBanner />
           </ToastProvider>
         </AuthProvider>
       </body>

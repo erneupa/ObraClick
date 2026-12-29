@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import FinancesClient from "@/components/FinancesClient";
 
 export const instant = false;
+export const metadata = { title: "Gastos" };
 
 export default async function FinanzasPage() {
   const session = await getServerSession(authOptions);
