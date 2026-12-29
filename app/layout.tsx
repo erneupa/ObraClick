@@ -33,7 +33,7 @@ export const metadata: Metadata = {
     template: "%s | CertiObra",
   },
   description:
-    "El software en la nube #1 para constructoras, arquitectos y empresas de reformas. Partes diarios digitales, control presupuestario en tiempo real, cronograma de hitos y certificaciones automáticas.",
+    "Programa para llevar obras y reformas desde el móvil: partes diarios con foto y firma, hitos, gastos, incidencias y un enlace para que tu cliente vea el avance. 14 días gratis.",
   applicationName: "CertiObra",
   authors: [{ name: "CertiObra", url: siteUrl }],
   generator: "Next.js",
@@ -77,7 +77,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "CertiObra | Software de Control, Partes y Certificación de Obras",
     description:
-      "Controla tus obras y reformas en tiempo real: partes diarios digitales con fotos, control de gastos sin desviaciones, seguimiento de hitos y certificaciones oficiales.",
+      "Partes diarios con foto y firma, hitos, gastos e incidencias en un solo sitio. Tu cliente sigue el avance con un enlace.",
     url: siteUrl,
     siteName: "CertiObra",
     locale: "es_ES",
@@ -87,7 +87,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "CertiObra | Software de Gestión y Control de Obras",
     description:
-      "Ahorra hasta 18h semanales y elimina desvíos presupuestarios en tus obras. Pruébalo gratis sin tarjeta.",
+      "Partes con foto y firma, hitos, gastos e incidencias desde el móvil. 14 días gratis, sin tarjeta.",
     creator: "@certiobra",
   },
   robots: {
@@ -148,23 +148,23 @@ const jsonLdSoftwareApp = {
       "@type": "Offer",
       price: "0",
       priceCurrency: "EUR",
-      name: "Plan Gratuito",
-      description: "1 obra activa para siempre con partes diarios e hitos",
+      name: "Prueba de 14 días",
+      description: "14 días con 1 obra y hasta 2 personas en el equipo",
     },
     {
       "@type": "Offer",
       price: "79",
       priceCurrency: "EUR",
-      name: "Constructoras Pro",
-      description: "Obras activas ilimitadas, certificaciones con firma y control de cuadrillas",
+      name: "Pro",
+      description: "Obras activas ilimitadas, equipo sin límite y certificaciones en PDF",
     },
   ],
   featureList: [
-    "Diario de obra digital con fotos geolocalizadas",
+    "Diario de obra digital con foto y firma",
     "Control de presupuestos y desviaciones en tiempo real",
     "Cronograma de hitos y planificación Gantt",
     "Registro y asignación de incidencias",
-    "Certificaciones automáticas en PDF",
+    "Certificaciones en PDF",
   ],
 };
 

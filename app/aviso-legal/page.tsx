@@ -25,7 +25,7 @@ export default function AvisoLegalPage() {
           <Link href="/" style={{ display: "flex", alignItems: "center", gap: "8px", textDecoration: "none" }}>
             <span style={{ fontSize: "20px" }}>🏗️</span>
             <span style={{ fontSize: "20px", fontWeight: "800", color: "#fff" }}>
-              Obra<span style={{ color: "var(--accent-primary)" }}>Click</span>
+              Certi<span style={{ color: "var(--accent-primary)" }}>Obra</span>
             </span>
           </Link>
           <Link href="/" style={{ color: "var(--text-secondary)", fontSize: "14px", textDecoration: "none" }}>
@@ -85,13 +85,6 @@ export default function AvisoLegalPage() {
               <h2 style={{ fontSize: "19px", color: "#fff", margin: "0 0 8px 0" }}>4. Legislación Aplicable y Jurisdicción</h2>
               <p style={{ margin: 0 }}>
                 Para la resolución de todas las controversias o cuestiones relacionadas con el presente sitio web o con las actividades en él desarrolladas, será de aplicación la legislación española. Las partes se someten expresamente a los Juzgados y Tribunales de la ciudad de Madrid, con renuncia a cualquier otro fuero que pudiera corresponderles, sin perjuicio de los derechos que asistan a consumidores en virtud de la normativa de defensa del consumidor.
-              </p>
-            </div>
-
-            <div>
-              <h2 style={{ fontSize: "19px", color: "#fff", margin: "0 0 8px 0" }}>5. Resolución de Litigios en Línea (ODR)</h2>
-              <p style={{ margin: 0 }}>
-                Conforme al Art. 14.1 del Reglamento (UE) 524/2013, la Comisión Europea facilita una plataforma de resolución de litigios en línea disponible en: <a href="https://ec.europa.eu/consumers/odr/" target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent-primary)" }}>https://ec.europa.eu/consumers/odr/</a>.
               </p>
             </div>
 

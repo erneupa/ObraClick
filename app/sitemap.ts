@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getSiteUrl } from "@/lib/site";
+import { contenido } from "@/lib/calculadoras/contenido";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = getSiteUrl();
@@ -18,6 +19,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
         },
       },
     },
+    ...["/calculadoras", ...contenido.map((c) => `/calculadoras/${c.id}`)].map((ruta) => ({
+      url: `${baseUrl}${ruta}`,
+      changeFrequency: "monthly" as const,
+      priority: 0.9,
+    })),
     {
       url: `${baseUrl}/login`,
       lastModified: currentDate,

@@ -25,7 +25,7 @@ export default function PrivacidadPage() {
           <Link href="/" style={{ display: "flex", alignItems: "center", gap: "8px", textDecoration: "none" }}>
             <span style={{ fontSize: "20px" }}>🏗️</span>
             <span style={{ fontSize: "20px", fontWeight: "800", color: "#fff" }}>
-              Obra<span style={{ color: "var(--accent-primary)" }}>Click</span>
+              Certi<span style={{ color: "var(--accent-primary)" }}>Obra</span>
             </span>
           </Link>
           <Link href="/" style={{ color: "var(--text-secondary)", fontSize: "14px", textDecoration: "none" }}>

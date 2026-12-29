@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 function subscribe(callback: () => void) {
   window.addEventListener("storage", callback);
@@ -25,6 +25,11 @@ export default function ThemeToggle() {
   );
   const theme = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
+  // Aplica el tema guardado también al recargar la página
+  useEffect(() => {
+    if (mounted) document.documentElement.setAttribute("data-theme", theme);
+  }, [mounted, theme]);
+
   function toggleTheme() {
     const next = theme === "dark" ? "light" : "dark";
     localStorage.setItem("certiobra-theme", next);
@@ -33,7 +38,7 @@ export default function ThemeToggle() {
   }
 
   if (!mounted) {
-    return <div style={{ width: "38px", height: "38px" }} />;
+    return <div style={{ width: "44px", height: "44px" }} />;
   }
 
   return (
@@ -45,8 +50,9 @@ export default function ThemeToggle() {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        width: "38px",
-        height: "38px",
+        flex: "none",
+        width: "44px",
+        height: "44px",
         borderRadius: "10px",
         background: theme === "dark" ? "rgba(255, 255, 255, 0.08)" : "rgba(15, 23, 42, 0.08)",
         border: "1px solid var(--surface-border)",

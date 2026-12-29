@@ -245,7 +245,7 @@ export default function SubscriptionClient({
 
           <div style={{ marginBottom: "24px", display: "flex", alignItems: "baseline", gap: "6px" }}>
             <span style={{ fontSize: "40px", fontWeight: "800", color: "#fff" }}>0€</span>
-            <span className="text-secondary" style={{ fontSize: "14px" }}>/ mes para siempre</span>
+            <span className="text-secondary" style={{ fontSize: "14px" }}>/ 14 días de prueba</span>
           </div>
 
           <ul style={{ listStyle: "none", padding: 0, margin: "0 0 32px 0", display: "flex", flexDirection: "column", gap: "12px", fontSize: "14px", flex: 1 }}>
@@ -267,11 +267,11 @@ export default function SubscriptionClient({
             </li>
             <li style={{ display: "flex", alignItems: "center", gap: "10px", opacity: 0.45 }}>
               <span style={{ color: "var(--text-secondary)" }}>✕</span>
-              <span>Sin partes fotográficos geolocalizados</span>
+              <span>Más de una obra</span>
             </li>
             <li style={{ display: "flex", alignItems: "center", gap: "10px", opacity: 0.45 }}>
               <span style={{ color: "var(--text-secondary)" }}>✕</span>
-              <span>Sin alertas de sobrecoste</span>
+              <span>Equipo sin límite</span>
             </li>
           </ul>
 
@@ -345,11 +345,11 @@ export default function SubscriptionClient({
             </li>
             <li style={{ display: "flex", alignItems: "center", gap: "10px" }}>
               <span style={{ color: "#10b981", fontWeight: "700" }}>✓</span>
-              <span><strong>Partes fotográficos diarios geolocalizados</strong></span>
+              <span><strong>Partes diarios con foto y firma</strong></span>
             </li>
             <li style={{ display: "flex", alignItems: "center", gap: "10px" }}>
               <span style={{ color: "#10b981", fontWeight: "700" }}>✓</span>
-              <span><strong>Control de gastos y alertas de sobrecoste</strong></span>
+              <span><strong>Control de gastos frente al presupuesto</strong></span>
             </li>
             <li style={{ display: "flex", alignItems: "center", gap: "10px" }}>
               <span style={{ color: "#10b981", fontWeight: "700" }}>✓</span>
@@ -413,8 +413,8 @@ export default function SubscriptionClient({
           </div>
 
           <div style={{ marginBottom: "24px", display: "flex", alignItems: "baseline", gap: "6px" }}>
-            <span style={{ fontSize: "40px", fontWeight: "800", color: "#fff" }}>249€</span>
-            <span className="text-secondary" style={{ fontSize: "14px" }}>/ mes o a medida</span>
+            <span style={{ fontSize: "40px", fontWeight: "800", color: "#fff" }}>A medida</span>
+            <span className="text-secondary" style={{ fontSize: "14px" }}>según tu empresa</span>
           </div>
 
           <ul style={{ listStyle: "none", padding: 0, margin: "0 0 32px 0", display: "flex", flexDirection: "column", gap: "12px", fontSize: "14px", flex: 1 }}>
@@ -424,19 +424,19 @@ export default function SubscriptionClient({
             </li>
             <li style={{ display: "flex", alignItems: "center", gap: "10px" }}>
               <span style={{ color: "#10b981", fontWeight: "700" }}>✓</span>
-              <span>Multi-sociedad / Multi-CIF en un solo panel</span>
+              <span>Para empresas con varias sociedades</span>
             </li>
             <li style={{ display: "flex", alignItems: "center", gap: "10px" }}>
               <span style={{ color: "#10b981", fontWeight: "700" }}>✓</span>
-              <span>Integración con ERPs (Presto, Menfis, SAP)</span>
+              <span>Cuéntanos qué necesitas conectar</span>
             </li>
             <li style={{ display: "flex", alignItems: "center", gap: "10px" }}>
               <span style={{ color: "#10b981", fontWeight: "700" }}>✓</span>
-              <span>Onboarding presencial para personal de campo</span>
+              <span>Ayuda para poner en marcha a tu equipo</span>
             </li>
             <li style={{ display: "flex", alignItems: "center", gap: "10px" }}>
               <span style={{ color: "#10b981", fontWeight: "700" }}>✓</span>
-              <span>SLA de respuesta técnica garantizada en 1h</span>
+              <span>Condiciones acordadas contigo</span>
             </li>
           </ul>
 
