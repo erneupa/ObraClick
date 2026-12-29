@@ -58,7 +58,7 @@ export default function AvisoLegalPage() {
               <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: "6px" }}>
                 <li><strong>Nombre del Proyecto:</strong> CertiObra</li>
                 <li><strong>Naturaleza del Servicio:</strong> Solución de software en la nube en periodo de evaluación tecnológica para profesionales y empresas del sector de la construcción.</li>
-                <li><strong>Correo Electrónico de Contacto y Soporte:</strong> contacto@certiobra.com / soporte@certiobra.com</li>
+                <li><strong>Correo Electrónico de Contacto y Soporte:</strong> contacto@certiobra.es</li>
                 <li><strong>Finalidad:</strong> Pruebas operativas, recogida de feedback técnico y validación funcional sin comercialización obligatoria previa.</li>
               </ul>
             </div>

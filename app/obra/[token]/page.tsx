@@ -365,7 +365,7 @@ export default async function ClientPortalPage({
             Portal de seguimiento generado por <strong style={{ color: "#94a3b8" }}>CertiObra</strong>
           </p>
           <p style={{ margin: 0 }}>
-            Software de gestión de obras · <Link href="/" style={{ color: "#3b82f6", textDecoration: "underline" }}>certiobra.com</Link>
+            Software de gestión de obras · <Link href="/" style={{ color: "#3b82f6", textDecoration: "underline" }}>certiobra.es</Link>
           </p>
         </div>
       </main>

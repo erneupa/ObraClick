@@ -88,7 +88,6 @@ export const metadata: Metadata = {
     title: "CertiObra | Software de Gestión y Control de Obras",
     description:
       "Partes con foto y firma, hitos, gastos e incidencias desde el móvil. 14 días gratis, sin tarjeta.",
-    creator: "@certiobra",
   },
   robots: {
     index: true,
@@ -126,7 +125,7 @@ const jsonLdOrganization = {
   contactPoint: {
     "@type": "ContactPoint",
     contactType: "customer service",
-    email: "soporte@certiobra.com",
+    email: "contacto@certiobra.es",
     availableLanguage: ["Spanish", "English"],
   },
 };

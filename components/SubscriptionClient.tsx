@@ -442,7 +442,7 @@ export default function SubscriptionClient({
 
           <div>
             <a 
-              href="mailto:empresas@certiobra.com?subject=Consulta%20Plan%20Enterprise%20CertiObra"
+              href="mailto:contacto@certiobra.es?subject=Consulta%20Plan%20Enterprise%20CertiObra"
               className="btn-secondary" 
               style={{
                 width: "100%",

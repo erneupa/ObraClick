@@ -55,8 +55,7 @@ export default function PrivacidadPage() {
               <p style={{ margin: "0 0 6px 0" }}>
                 <strong>Identidad:</strong> CertiObra (Equipo de Desarrollo Tecnológico y Titular del Servicio)<br />
                 <strong>Naturaleza:</strong> Plataforma de software en fase Beta y validación operativa<br />
-                <strong>Email de Privacidad y Ejercicio de Derechos (ARCO/RGPD):</strong> privacidad@certiobra.com / soporte@certiobra.com<br />
-                <strong>Delegado de Privacidad:</strong> dpo@certiobra.com
+                <strong>Email de Privacidad y Ejercicio de Derechos (ARCO/RGPD):</strong> contacto@certiobra.es
               </p>
             </div>
 
@@ -110,7 +109,7 @@ export default function PrivacidadPage() {
                 <li><strong>Limitación y Oposición:</strong> Limitar u oponerse a determinados tratamientos en los términos previstos en la ley.</li>
               </ul>
               <p style={{ margin: 0 }}>
-                Puede ejercer estos derechos directamente desde su panel de <Link href="/dashboard/settings" style={{ color: "var(--accent-primary)" }}>Ajustes de Cuenta</Link> o enviando un correo a <strong>privacidad@certiobra.com</strong> con copia de su documento de identidad. Asimismo, tiene derecho a presentar una reclamación ante la <strong>Agencia Española de Protección de Datos (AEPD)</strong> en <a href="https://www.aepd.es" target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent-primary)" }}>www.aepd.es</a>.
+                Puede ejercer estos derechos directamente desde su panel de <Link href="/dashboard/settings" style={{ color: "var(--accent-primary)" }}>Ajustes de Cuenta</Link> o enviando un correo a <strong>contacto@certiobra.es</strong> con copia de su documento de identidad. Asimismo, tiene derecho a presentar una reclamación ante la <strong>Agencia Española de Protección de Datos (AEPD)</strong> en <a href="https://www.aepd.es" target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent-primary)" }}>www.aepd.es</a>.
               </p>
             </div>
 
