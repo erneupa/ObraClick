@@ -37,7 +37,7 @@ export default async function PresupuestoClientePage({ params }: { params: Promi
       <main className="ancho" style={{ paddingBottom: "50px" }}>
         <PresupuestoHoja q={q} empresa={empresa} />
         <div className="fila-botones" style={{ margin: "18px 0" }}>
-          <PresupuestoPdf q={q} empresa={empresa} isPro={isProPlan(user.plan)} />
+          <PresupuestoPdf token={token} q={q} empresa={empresa} isPro={isProPlan(user.plan)} />
           {q.status === "ACEPTADO" && project?.clientToken && <a className="btn-primary" href={`/obra/${project.clientToken}`}>Ver cómo va la obra</a>}
         </div>
         <ResponderPresupuesto token={token} version={q.updatedAt.toISOString()} estado={caducado ? "CADUCADO" : q.status} empresa={empresa.nombre} />

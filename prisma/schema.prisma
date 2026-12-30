@@ -54,6 +54,7 @@ model User {
   companyCity          String?
   companyEmail         String?
   logo                 Logo?
+  fondo                Fondo?
   trialEndsAt          DateTime? // Fin de los 14 días de prueba
   stripeCustomerId     String?
   stripeSubscriptionId String?
@@ -126,6 +127,16 @@ model Logo {
   userId String @id
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   data   String
+}
+
+// Marca de agua de los presupuestos. Sin fila: el logo, suave y centrado
+model Fondo {
+  userId String  @id
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tipo   String // NINGUNO, LOGO, IMAGEN
+  fuerza Float   @default(0.06)
+  hoja   Boolean @default(false) // Cubre toda la hoja en vez de ir en el centro
+  data   String?
 }
 
 model DailyReport {

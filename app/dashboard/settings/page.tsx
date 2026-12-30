@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { demasiados } from "@/lib/limite";
 import DatosEmpresa from "@/components/DatosEmpresa";
+import FondoPresupuesto from "@/components/FondoPresupuesto";
 import PrivacyGdprSettings from "@/components/PrivacyGdprSettings";
 
 export const instant = false;
@@ -21,7 +22,7 @@ export default async function SettingsPage() {
   // Fetch latest user data from DB
   const dbUser = await prisma.user.findUnique({
     where: { email: session.user.email },
-    include: { logo: true },
+    include: { logo: true, fondo: true },
   });
 
   async function changePassword(_previo: EstadoClave, formData: FormData): Promise<EstadoClave> {
@@ -61,6 +62,11 @@ export default async function SettingsPage() {
       <section className="glass-panel ajustes">
         <h2 className="panel-tit">Tus datos</h2>
         <DatosEmpresa inicial={{ name: dbUser?.name ?? "", companyName: dbUser?.companyName ?? "", role: rol, cif: dbUser?.cif ?? "", companyAddress: dbUser?.companyAddress ?? "", companyPhone: dbUser?.companyPhone ?? "", companyCity: dbUser?.companyCity ?? "", companyEmail: dbUser?.companyEmail ?? "", logo: dbUser?.logo?.data ?? null }} roles={roles} />
+      </section>
+
+      <section className="glass-panel ajustes" id="fondo">
+        <h2 className="panel-tit">Marca de agua del presupuesto</h2>
+        <FondoPresupuesto inicial={dbUser?.fondo ? { tipo: dbUser.fondo.tipo, fuerza: dbUser.fondo.fuerza, hoja: dbUser.fondo.hoja, data: dbUser.fondo.data } : null} logo={dbUser?.logo?.data ?? null} />
       </section>
 
       <section className="glass-panel ajustes">

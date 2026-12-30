@@ -874,6 +874,7 @@ export async function exportUserData() {
       companyCity: true,
       companyEmail: true,
       logo: { select: { data: true } },
+      fondo: { select: { tipo: true, fuerza: true, hoja: true, data: true } },
       createdAt: true,
       trialEndsAt: true,
       projects: {

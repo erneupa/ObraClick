@@ -2,7 +2,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
-import { CIF_VALIDO, MAX_LOGO_CHARS, ROL_OPERARIO, fail, getAuthenticatedUser, readText, validateImageData } from "@/lib/servidor";
+import { CIF_VALIDO, MAX_FONDO_CHARS, MAX_LOGO_CHARS, ROL_OPERARIO, fail, getAuthenticatedUser, readText, validateImageData } from "@/lib/servidor";
 
 /** Datos de la empresa. `logo`: vacío lo quita, "igual" lo deja como está. */
 export async function guardarEmpresa(d: FormData) {
@@ -37,5 +37,21 @@ export async function guardarEmpresa(d: FormData) {
     throw e;
   }
   revalidatePath("/dashboard", "layout");
+  return { ok: true as const };
+}
+
+/** Marca de agua de los presupuestos. `data`: null deja la imagen que hubiera. */
+export async function guardarFondo(d: { tipo: string; fuerza: number; hoja: boolean; data: string | null }) {
+  const user = await getAuthenticatedUser();
+  const tipo = ["NINGUNO", "LOGO", "IMAGEN"].includes(d?.tipo) ? d.tipo : "LOGO";
+  const fuerza = Math.min(0.4, Math.max(0.03, Number(d?.fuerza) || 0.06));
+  let data: string | undefined;
+  if (tipo === "IMAGEN" && d.data) {
+    try { data = validateImageData(d.data, MAX_FONDO_CHARS, "La imagen"); } catch (e) { return fail("INVALID", `${(e as Error).message}. Prueba con otra.`); }
+  }
+  if (tipo === "IMAGEN" && !data && !(await prisma.fondo.count({ where: { userId: user.id, data: { not: null } } }))) return fail("INVALID", "Elige una imagen.");
+  const cambios = { tipo, fuerza, hoja: d.hoja === true, ...(data ? { data } : {}) };
+  await prisma.fondo.upsert({ where: { userId: user.id }, create: { userId: user.id, ...cambios }, update: cambios });
+  revalidatePath("/dashboard/settings");
   return { ok: true as const };
 }

@@ -34,6 +34,7 @@ export const REGISTER_ROLES = [
 
 export const CIF_VALIDO = /^[A-Z0-9]{6,20}$/;
 export const MAX_LOGO_CHARS = 300 * 1024;
+export const MAX_FONDO_CHARS = 600 * 1024;
 
 export function readText(value: FormDataEntryValue | null, max: number): string {
   return typeof value === "string" ? value.trim().slice(0, max) : "";

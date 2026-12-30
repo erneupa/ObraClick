@@ -267,6 +267,8 @@ export function exportSingleDailyReportPDF(data: SingleDailyReportPDFData, isPro
   d.save(`Parte-${new Date(r.createdAt).toISOString().slice(0, 10)}-${nombreArchivo(data.projectName)}.pdf`);
 }
 
+export type MarcaAgua = { tipo: string; fuerza: number; hoja: boolean; data: string | null };
+
 const importe = (n: number) => n.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: "always" } as Intl.NumberFormatOptions);
 
 /**
@@ -280,7 +282,8 @@ export function exportQuotePDF(
     items: { chapter?: string | null; concept: string; detail?: string | null; unit: string; quantity: number; price: number }[];
   },
   empresa: Empresa,
-  isPro: boolean
+  isPro: boolean,
+  marcaAgua: MarcaAgua | null = null
 ) {
   const d = documento();
   const NEGRO: Color = [20, 20, 24];
@@ -292,17 +295,20 @@ export function exportQuotePDF(
   const abajo = alto(d) - 20;
   let y = 0;
 
-  // El logo, muy suave, de fondo en todas las páginas
+  // Marca de agua en todas las páginas: la que eligió la empresa o, si no eligió, su logo muy suave
+  const marca = marcaAgua ?? { tipo: "LOGO", fuerza: 0.06, hoja: false, data: null };
+  const imagenFondo = marca.tipo === "IMAGEN" ? marca.data : marca.tipo === "LOGO" ? empresa.logo : null;
   const fondo = () => {
-    if (!empresa.logo) return;
+    if (!imagenFondo) return;
     try {
-      const p = d.getImageProperties(empresa.logo);
-      const k = Math.min(130 / p.width, 130 / p.height);
+      const p = d.getImageProperties(imagenFondo);
+      // "Toda la hoja" la cubre entera y recorta lo que sobra; si no, va centrada
+      const k = marca.hoja ? Math.max(ancho(d) / p.width, alto(d) / p.height) : Math.min(130 / p.width, 130 / p.height);
       d.saveGraphicsState();
-      d.setGState(new (d as unknown as { GState: new (o: object) => never }).GState({ opacity: 0.06 }));
-      d.addImage(empresa.logo, p.fileType, centro - (p.width * k) / 2, alto(d) / 2 - (p.height * k) / 2, p.width * k, p.height * k);
+      d.setGState(new (d as unknown as { GState: new (o: object) => never }).GState({ opacity: marca.fuerza }));
+      d.addImage(imagenFondo, p.fileType, centro - (p.width * k) / 2, alto(d) / 2 - (p.height * k) / 2, p.width * k, p.height * k);
       d.restoreGraphicsState();
-    } catch { /* sin logo legible, sin fondo */ }
+    } catch { /* si no se puede leer, sin fondo */ }
   };
   const pagina = () => { d.addPage(); fondo(); y = 22; };
   const sitio = (h: number) => { if (y + h > abajo) pagina(); };

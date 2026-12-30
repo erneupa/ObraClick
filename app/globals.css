@@ -507,3 +507,24 @@ input[type="checkbox"] { accent-color: var(--accent-primary); }
 .logo-fila label input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
 .logo-fila label:focus-within { outline: 3px solid #ffc91f; outline-offset: 2px; }
 .logo-empresa { display: block; margin-bottom: 14px; }
+.fondo-ed { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 26px; align-items: start; }
+.fondo-hoja { position: relative; aspect-ratio: 210 / 297; overflow: hidden; background: #fff; color: #141418; border: 1px solid var(--surface-border); border-radius: 4px; }
+.fondo-hoja img { position: absolute; inset: 0; margin: auto; max-width: 62%; max-height: 44%; object-fit: contain; }
+.fondo-hoja img.entera { width: 100%; height: 100%; max-width: none; max-height: none; object-fit: cover; }
+.fondo-hoja > div { position: relative; display: grid; gap: 9px; padding: 9%; font-size: 9px; font-weight: 700; }
+.fondo-hoja b { font-size: 14px; text-align: center; margin-bottom: 10px; }
+.fondo-hoja b.tot { font-size: 11px; text-align: right; margin: 8px 0 0; }
+.fondo-hoja span { border-bottom: 1px solid #141418; padding-bottom: 2px; margin-top: 6px; }
+.fondo-hoja i { height: 4px; background: #55555e; border-radius: 2px; }
+.fondo-hoja i.corta { width: 60%; }
+.fondo-op { display: grid; gap: 18px; justify-items: start; }
+.fondo-op > .dos-campos { width: 100%; }
+.fondo-op fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.fondo-op legend { font-weight: 600; margin-bottom: 10px; padding: 0; }
+.fondo-op p { margin: 0; font-size: 14px; line-height: 1.45; }
+.fondo-op fieldset p { margin-top: 10px; }
+.fondo-op [aria-pressed="true"] { outline: 2px solid var(--enlace); outline-offset: 1px; }
+.fondo-op .subir { position: relative; display: inline-flex; align-items: center; gap: 8px; margin: 0; cursor: pointer; }
+.subir input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+.subir:focus-within { outline: 3px solid #ffc91f; outline-offset: 2px; }
+@media (max-width: 640px) { .fondo-ed { grid-template-columns: minmax(0, 1fr); } .fondo-hoja { width: min(210px, 70%); margin: 0 auto; } }
