@@ -131,6 +131,7 @@ export async function apuntarHoras(formData: FormData) {
   const projectId = readText(formData.get("projectId"), 100);
   const acceso = await accesoObra(user.id, projectId);
   if (!acceso) return fail("INVALID", "No tienes permiso en esta obra.");
+  if (acceso.member && acceso.project.status === "FINALIZADA") return fail("INVALID", "Esta obra ya está terminada.");
   try { checkUserTrial(acceso.owner); } catch { return fail("TRIAL_EXPIRED", "La prueba de la empresa ha terminado."); }
 
   const hours = readAmount(formData.get("hours"));

@@ -37,11 +37,13 @@ export const authOptions: NextAuthOptions = {
         if (!credentials?.email || !credentials?.password) {
           throw new Error("Por favor introduce tu email y contraseña");
         }
-        const email = credentials.email.toLowerCase().trim();
+        const email = credentials.email.toLowerCase().trim().slice(0, 150);
         const clave = `entrar:${ipDe(req?.headers)}:${email}`;
         if (demasiados(clave, 8, 15) || demasiados(`entrar:${email}`, 40, 60)) {
           throw new Error("Demasiados intentos. Espera 15 minutos o cambia la contraseña.");
         }
+        // bcrypt solo mira 72: más largo no puede ser una contraseña de aquí
+        if (credentials.password.length > 72) credentials.password = "";
         const user = await prisma.user.findUnique({
           where: { email },
         });

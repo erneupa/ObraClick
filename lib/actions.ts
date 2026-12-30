@@ -335,6 +335,8 @@ export async function addIncident(formData: FormData) {
   const projectId = readText(formData.get("projectId"), 100);
   const acceso = await accesoObra(user.id, projectId);
   if (!acceso) throw new Error("No tienes permiso en esta obra");
+  if (acceso.member && acceso.project.status === "FINALIZADA") throw new Error("Esta obra ya está terminada");
+  if (demasiados(`addIncident:${user.id}`, 120, 60)) throw new Error("Demasiados seguidos. Prueba dentro de un rato.");
   checkUserTrial(acceso.owner);
   const title = readText(formData.get("title"), 150);
   const description = readText(formData.get("description"), 1000);
@@ -357,7 +359,8 @@ export async function addIncident(formData: FormData) {
     },
   });
 
-  if (priority === "ALTA" || priority === "URGENTE") {
+  // Como mucho 20 correos por hora y obra, para que nadie pueda llenar el buzón
+  if ((priority === "ALTA" || priority === "URGENTE") && !demasiados(`aviso:${projectId}`, 20, 60)) {
     if (acceso.owner.email) {
       sendUrgentIncidentEmail(acceso.owner.email, acceso.project.name, title, priority, assignedTo, projectId).catch(() => {});
     }
@@ -431,6 +434,8 @@ export async function addExpense(formData: FormData) {
   const projectId = readText(formData.get("projectId"), 100);
   const acceso = await accesoObra(user.id, projectId);
   if (!acceso) throw new Error("No tienes permiso en esta obra");
+  if (acceso.member && acceso.project.status === "FINALIZADA") throw new Error("Esta obra ya está terminada");
+  if (demasiados(`addExpense:${user.id}`, 120, 60)) throw new Error("Demasiados seguidos. Prueba dentro de un rato.");
   checkUserTrial(acceso.owner);
   const concept = readText(formData.get("concept"), 150);
   const category = readChoice(formData.get("category"), EXPENSE_CATEGORIES, "MATERIALES");
@@ -889,7 +894,16 @@ export async function exportUserData() {
     select: { date: true, hours: true, note: true, project: { select: { name: true } } },
   });
 
-  return { ...fullData, misHoras: horas };
+  if (!fullData) return null;
+  // Los enlaces de clientes e invitaciones son llaves: no van en un archivo que se puede reenviar
+  const { projects, quotes, teamMembers, ...resto } = fullData;
+  return {
+    ...resto,
+    projects: projects.map(({ clientToken: _t, ...p }) => p),
+    quotes: quotes.map(({ token: _t, ...q }) => q),
+    teamMembers: teamMembers.map(({ inviteToken: _t, ...m }) => m),
+    misHoras: horas,
+  };
 }
 
 export async function deleteUserAccount() {

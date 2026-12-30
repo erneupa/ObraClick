@@ -1,5 +1,6 @@
 "use server";
 
+import { demasiados, miIp } from "@/lib/limite";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { sendDecisionEmail } from "@/lib/email";
@@ -138,6 +139,7 @@ export async function pasarAObra(id: string) {
 export async function responderPresupuesto(token: string, version: string, acepta: boolean, nombre: string, firma: string | null) {
   const decidedName = texto(nombre, 100);
   if (acepta && !decidedName) return fail("INVALID", "Pon tu nombre y apellidos.");
+  if (demasiados(`responder:${await miIp()}`, 30, 60)) return fail("INVALID", "Demasiados intentos. Prueba dentro de un rato.");
   const q = await prisma.quote.findUnique({
     where: { token: texto(token, 100) || "-" },
     include: { items: true, user: { select: { id: true, email: true, plan: true, trialEndsAt: true } } },
@@ -198,6 +200,7 @@ export async function borrarExtra(id: string, projectId: string) {
 export async function responderExtra(token: string, extraId: string, importe: number, acepta: boolean, nombre: string) {
   const decidedName = texto(nombre, 100);
   if (!decidedName) return fail("INVALID", "Pon tu nombre y apellidos.");
+  if (demasiados(`responder:${await miIp()}`, 30, 60)) return fail("INVALID", "Demasiados intentos. Prueba dentro de un rato.");
   const extra = await prisma.extra.findFirst({
     where: { id: texto(extraId, 100), project: { clientToken: texto(token, 100) || "-" } },
     include: { project: { select: { id: true, name: true, user: { select: { email: true } } } } },

@@ -17,13 +17,14 @@ export default function PrivacyGdprSettings({ operario = false }: { operario?: b
     setDownloading(true);
     try {
       const data = await exportUserData();
-      const jsonString = `data:text/json;charset=utf-8,${encodeURIComponent(JSON.stringify(data, null, 2))}`;
+      const enlace = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
       const downloadAnchor = document.createElement("a");
-      downloadAnchor.setAttribute("href", jsonString);
+      downloadAnchor.setAttribute("href", enlace);
       downloadAnchor.setAttribute("download", `certiobra_datos_personales_${new Date().toISOString().slice(0, 10)}.json`);
       document.body.appendChild(downloadAnchor);
       downloadAnchor.click();
       downloadAnchor.remove();
+      setTimeout(() => URL.revokeObjectURL(enlace), 10_000);
       toast("Archivo JSON con tus datos descargado correctamente", "success");
     } catch (err: unknown) {
       toast(err instanceof Error ? err.message : "Error al exportar los datos", "error");

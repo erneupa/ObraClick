@@ -22,6 +22,11 @@ interface SendEmailParams {
 export async function sendEmail({ to, subject, html }: SendEmailParams): Promise<{ success: boolean; id?: string }> {
   const apiKey = process.env.RESEND_API_KEY;
 
+  if (!apiKey && process.env.NODE_ENV === "production") {
+    // Nunca se escribe el contenido: podría llevar un enlace de recuperación
+    console.error("[EMAIL] Falta RESEND_API_KEY: no se ha enviado el correo");
+    return { success: false };
+  }
   if (!apiKey) {
     // Extraer enlaces del HTML si existen para facilitar pruebas locales
     const linkMatch = html.match(/href="([^"]+)"/);
@@ -67,6 +72,9 @@ export async function sendEmail({ to, subject, html }: SendEmailParams): Promise
   }
 }
 
+/** Nombre para saludar. Alguien podría registrarse con un anuncio como nombre y el correo de otra persona. */
+const saludo = (nombre: string) => (/[/@:]|www|\.\w{2}|\d{3}/i.test(nombre) || nombre.length > 60 ? "Hola" : `Hola, ${escapeHtml(nombre)}`);
+
 /** Plantilla común: fondo claro, cabecera azul y un solo botón. */
 function plantilla(titulo: string, cuerpo: string, boton: string, enlace: string, nota = "") {
   return `<!DOCTYPE html>
@@ -91,7 +99,7 @@ export async function sendWelcomeEmail(to: string, userName: string) {
     to,
     subject: "Tu cuenta de CertiObra está lista",
     html: plantilla(
-      `Hola, ${escapeHtml(userName)}`,
+      saludo(userName),
       "<p style=\"margin:0;\">Ya puedes crear tu primera obra, apuntar gastos y hacer partes con foto y firma. Es gratis durante la beta.</p>",
       "Crear mi primera obra",
       `${getSiteUrl()}/dashboard`
@@ -139,7 +147,7 @@ export async function sendPasswordResetEmail(to: string, userName: string, reset
     subject: "Pon una contraseña nueva en CertiObra",
     html: plantilla(
       "Pon una contraseña nueva",
-      `<p style="margin:0;">Hola, ${escapeHtml(userName)}. Has pedido cambiar la contraseña de tu cuenta.</p>`,
+      `<p style="margin:0;">${saludo(userName)}. Has pedido cambiar la contraseña de tu cuenta.</p>`,
       "Elegir contraseña",
       resetLink,
       "El enlace vale durante 1 hora. Si no lo has pedido tú, no hagas nada: tu contraseña sigue igual."
