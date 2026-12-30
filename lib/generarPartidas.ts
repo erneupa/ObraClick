@@ -253,7 +253,10 @@ export function generarPartidas(descripcion: string, tarifas: Tarifa[] = []): Re
       }
 
       const reglas = reglasDe(z && (z.id === "bano" || z.id === "cocina") ? sinObjetos.replace(z.re, " ") + (sinObjetos === t ? "" : ` ${t}`) : t, accion);
-      if (negando) { for (const a of ["quitar", "poner"] as const) reglasDe(t, a).forEach((r) => fuera.push({ id: r.id, zona })); continue; }
+      if (negando) { for (const a of ["quitar", "poner"] as const) reglasDe(t, a).forEach((r) => {
+        // "…y pintar el pasillo. Sin falso techo": si en la última zona no lo hay, se quita de donde esté
+        fuera.push({ id: r.id, zona: lineas.some((l) => l.regla.id === r.id && l.zona === zona) ? zona : null });
+      }); continue; }
       if (paquete && zona) for (const id of PAQUETES[zona.id]) meter(PORID.get(id)!, null, null, false);
 
       for (const r of reglas) {
