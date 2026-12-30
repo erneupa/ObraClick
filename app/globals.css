@@ -428,6 +428,19 @@ input[type="checkbox"] { accent-color: var(--accent-primary); }
 .partidas li:first-child { border-top: 0; padding-top: 0; }
 .partidas .imp { display: flex; align-items: center; justify-content: flex-end; min-height: 46px; gap: 4px; font-variant-numeric: tabular-nums; }
 .partidas .nota { grid-column: 1 / -1; margin: 0; font-size: 14px; color: var(--text-secondary); align-self: start; }
+.partidas .det { grid-column: 1 / -1; justify-self: start; }
+.partidas div.det { justify-self: stretch; }
+.partidas button.det { min-height: 44px; text-align: left; }
+.det-txt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.45; }
+.partidas .det textarea { width: 100%; padding: 10px 13px; line-height: 1.45; }
+.capitulo-ed + .capitulo-ed { border-top: 2px solid var(--surface-border); margin-top: 24px; padding-top: 22px; }
+.cap-cab { display: flex; align-items: end; justify-content: space-between; gap: 14px; margin-bottom: 16px; }
+.cap-cab > div { flex: 1; max-width: 420px; }
+.cap-cab input { width: 100%; font-weight: 700; }
+.cap-cab b { min-height: 46px; display: flex; align-items: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hoja-presu .capitulo :is(th, td) { padding: 26px 0 10px; border-top: 0; font-size: 18px; font-weight: 800; color: inherit; vertical-align: bottom; }
+.hoja-presu tr.capitulo:first-child :is(th, td) { padding-top: 10px; }
+.hoja-presu .detalle { display: block; margin-top: 3px; line-height: 1.5; white-space: pre-line; }
 #partidas { scroll-margin-top: 90px; }
 .generador label { display: block; margin-bottom: 8px; }
 .generador textarea { width: 100%; padding: 12px 13px; margin-bottom: 14px; }
@@ -443,6 +456,9 @@ input[type="checkbox"] { accent-color: var(--accent-primary); }
 .hoja-presu td { padding: 13px 0; border-top: 1px solid var(--surface-border); vertical-align: top; overflow-wrap: anywhere; }
 .hoja-presu small { display: block; color: var(--text-secondary); font-size: 15px; margin-top: 2px; }
 .hoja-presu :is(td, th):last-child { text-align: right; white-space: nowrap; padding-left: 14px; font-variant-numeric: tabular-nums; }
+.hoja-presu .sumas { border-top: 1px solid var(--surface-border); margin-top: 6px; }
+.hoja-presu .sumas tr:first-child td { border-top: 0; }
+.hoja-presu thead th:last-child { width: 1%; }
 .hoja-presu tfoot td { padding: 9px 0; }
 .hoja-presu tfoot tr + tr td { border-top: 0; }
 .hoja-presu .total td { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }

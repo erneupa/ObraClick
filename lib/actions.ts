@@ -871,6 +871,8 @@ export async function exportUserData() {
       cif: true,
       companyAddress: true,
       companyPhone: true,
+      companyCity: true,
+      companyEmail: true,
       logo: { select: { data: true } },
       createdAt: true,
       trialEndsAt: true,

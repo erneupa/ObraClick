@@ -62,6 +62,19 @@ export function totales(items: { quantity: number; price: number }[], iva: numbe
   return { base, cuota, total: c(base + cuota) };
 }
 
+/** Agrupa las partidas por capítulo, en el orden en que están. */
+export function capitulos<T extends { chapter?: string | null; quantity: number; price: number }>(items: T[]) {
+  const grupos: { titulo: string; items: T[]; total: number }[] = [];
+  for (const i of items) {
+    const titulo = i.chapter?.trim() ?? "";
+    const ultimo = grupos.at(-1);
+    if (ultimo && ultimo.titulo === titulo) ultimo.items.push(i);
+    else grupos.push({ titulo, items: [i], total: 0 });
+  }
+  for (const g of grupos) g.total = totales(g.items, 0).base;
+  return grupos;
+}
+
 export const UNIDADES = ["ud", "m²", "ml", "m³", "h", "día", "kg", "pa"];
 
 export const ESTADOS_PRESUPUESTO: Record<string, { texto: string; clase: string }> = {

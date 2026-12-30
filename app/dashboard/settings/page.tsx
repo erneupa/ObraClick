@@ -60,7 +60,7 @@ export default async function SettingsPage() {
 
       <section className="glass-panel ajustes">
         <h2 className="panel-tit">Tus datos</h2>
-        <DatosEmpresa inicial={{ name: dbUser?.name ?? "", companyName: dbUser?.companyName ?? "", role: rol, cif: dbUser?.cif ?? "", companyAddress: dbUser?.companyAddress ?? "", companyPhone: dbUser?.companyPhone ?? "", logo: dbUser?.logo?.data ?? null }} roles={roles} />
+        <DatosEmpresa inicial={{ name: dbUser?.name ?? "", companyName: dbUser?.companyName ?? "", role: rol, cif: dbUser?.cif ?? "", companyAddress: dbUser?.companyAddress ?? "", companyPhone: dbUser?.companyPhone ?? "", companyCity: dbUser?.companyCity ?? "", companyEmail: dbUser?.companyEmail ?? "", logo: dbUser?.logo?.data ?? null }} roles={roles} />
       </section>
 
       <section className="glass-panel ajustes">

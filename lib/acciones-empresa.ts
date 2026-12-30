@@ -26,7 +26,7 @@ export async function guardarEmpresa(d: FormData) {
     await prisma.$transaction(async (tx) => {
       await tx.user.update({
         where: { id: user.id },
-        data: { name, role, cif: cif || null, companyName: readText(d.get("companyName"), 150), companyAddress: readText(d.get("companyAddress"), 200) || null, companyPhone: readText(d.get("companyPhone"), 40) || null },
+        data: { name, role, cif: cif || null, companyName: readText(d.get("companyName"), 150), companyAddress: readText(d.get("companyAddress"), 200) || null, companyPhone: readText(d.get("companyPhone"), 40) || null, companyCity: readText(d.get("companyCity"), 100) || null, companyEmail: readText(d.get("companyEmail"), 150) || null },
       });
       if (logo === "igual") return;
       if (logo) await tx.logo.upsert({ where: { userId: user.id }, create: { userId: user.id, data: logo }, update: { data: logo } });

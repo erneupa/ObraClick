@@ -51,6 +51,8 @@ model User {
   companyName          String?
   companyAddress       String? // Dirección y teléfono que salen en los presupuestos
   companyPhone         String?
+  companyCity          String?
+  companyEmail         String?
   logo                 Logo?
   trialEndsAt          DateTime? // Fin de los 14 días de prueba
   stripeCustomerId     String?
@@ -271,6 +273,7 @@ model Quote {
   title        String
   clientName   String?
   clientPhone  String?
+  clientTaxId  String?     // DNI, NIF o CIF del cliente
   location     String?
   notes        String?
   taxRate      Float       @default(21)
@@ -294,7 +297,9 @@ model Quote {
 model QuoteItem {
   id       String @id @default(cuid())
   order    Int    @default(0)
+  chapter  String? // Capítulo: "Baño", "Electricidad"…
   concept  String
+  detail   String? // Descripción larga de lo que incluye
   unit     String @default("ud")
   quantity Float
   price    Float

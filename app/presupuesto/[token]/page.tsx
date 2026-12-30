@@ -17,7 +17,9 @@ export default async function PresupuestoClientePage({ params }: { params: Promi
   });
   if (!fila || fila.status === "BORRADOR") notFound();
   // Solo sale hacia el navegador lo que el cliente tiene que ver
-  const { user, project, userId: _u, token: _t, projectId: _p, clientPhone: _c, ...q } = fila;
+  const { user, project, userId: _u, token: _t, projectId: _p, clientPhone: _c, clientTaxId, ...resto } = fila;
+  // El enlace se puede reenviar: el DNI va casi todo tapado
+  const q = { ...resto, clientTaxId: clientTaxId && clientTaxId.replace(/[^\s-](?=(?:[\s-]*[^\s-]){4})/g, "*") };
   const empresa = empresaDe(user);
   const caducado = q.status === "ENVIADO" && !!q.validUntil && q.validUntil < new Date();
 

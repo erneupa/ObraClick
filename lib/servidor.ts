@@ -155,6 +155,7 @@ export async function obraDesdePresupuesto(quoteId: string) {
     const q = await tx.quote.findUnique({ where: { id: quoteId }, include: { items: { orderBy: { order: "asc" } } } });
     if (!q) return null;
     if (q.projectId) return q.projectId;
+    const varios = new Set(q.items.map((i) => i.chapter)).size > 1;
     const obra = await tx.project.create({
       data: {
         name: q.title,
@@ -164,7 +165,7 @@ export async function obraDesdePresupuesto(quoteId: string) {
         budget: totales(q.items, 0).base,
         status: "PLANIFICACION",
         userId: q.userId,
-        milestones: { create: q.items.slice(0, 40).map((i, n) => ({ title: i.concept.slice(0, 150), order: n + 1 })) },
+        milestones: { create: q.items.slice(0, 40).map((i, n) => ({ title: (varios && i.chapter ? `${i.chapter}: ${i.concept}` : i.concept).slice(0, 150), order: n + 1 })) },
       },
     });
     // Si otra petición la ha creado a la vez, esta se deshace
@@ -175,10 +176,10 @@ export async function obraDesdePresupuesto(quoteId: string) {
 }
 
 /** Lo que sale de la empresa en la cabecera de un presupuesto. */
-export type Empresa = { nombre: string; cif: string | null; direccion: string | null; telefono: string | null; logo: string | null };
-export const SELECT_EMPRESA = { name: true, companyName: true, cif: true, companyAddress: true, companyPhone: true, logo: { select: { data: true } } } as const;
-export function empresaDe(u: { name: string | null; companyName: string | null; cif: string | null; companyAddress: string | null; companyPhone: string | null; logo: { data: string } | null }): Empresa {
-  return { nombre: u.companyName || u.name || "", cif: u.cif, direccion: u.companyAddress, telefono: u.companyPhone, logo: u.logo?.data ?? null };
+export type Empresa = { nombre: string; cif: string | null; direccion: string | null; poblacion: string | null; correo: string | null; telefono: string | null; logo: string | null };
+export const SELECT_EMPRESA = { name: true, companyName: true, cif: true, companyAddress: true, companyCity: true, companyEmail: true, companyPhone: true, logo: { select: { data: true } } } as const;
+export function empresaDe(u: { name: string | null; companyName: string | null; cif: string | null; companyAddress: string | null; companyCity: string | null; companyEmail: string | null; companyPhone: string | null; logo: { data: string } | null }): Empresa {
+  return { nombre: u.companyName || u.name || "", cif: u.cif, direccion: u.companyAddress, poblacion: u.companyCity, correo: u.companyEmail, telefono: u.companyPhone, logo: u.logo?.data ?? null };
 }
 
 export async function verifyProjectOwnership(projectId: string, userId: string) {

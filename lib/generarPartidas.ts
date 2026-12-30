@@ -7,8 +7,10 @@
  * se propone uno orientativo (España, 2026) que la pantalla pide revisar.
  */
 
+import { DETALLES } from "./detallesPartidas.ts";
+
 export type Tarifa = { concept: string; unit: string; price: number };
-export type Propuesta = { concept: string; unit: string; quantity: number | null; price: number | null; precio: "tuyo" | "orientativo" | "dicho" | "falta"; cantidad: "dicha" | "calculada" | "falta" };
+export type Propuesta = { chapter: string; concept: string; detail: string; unit: string; quantity: number | null; price: number | null; precio: "tuyo" | "orientativo" | "dicho" | "falta"; cantidad: "dicha" | "calculada" | "falta" };
 export type Resultado = { titulo: string; partidas: Propuesta[]; sinEntender: string[]; avisos: string[] };
 
 type Accion = "quitar" | "cambiar" | "poner";
@@ -111,6 +113,8 @@ const TAPA: [string, string][] = [
   ["nivelado", "solado"], ["solera", "solado"], ["q-gotele", "pintura"], ["q-gotele", "alisado"], ["toallero", "radiador"], ["mampara", "plato"], ["pintura", "alicatado"], ["pintura", "solado"], ["fachada", "pintura"], ["q-techo", "techo"], ["alicatado", "solado"], ["trasdosado", "tabique"], ["imper", "solado"], ["imper", "tejado"], ["imper", "plato"], ["pinta-puerta", "pintura"], ["pinta-puerta", "puerta"], ["pinta-puerta", "puerta-calle"], ["pinta-puerta", "ventana"], ["pinta-puerta", "acuchillado"], ["q-cocina", "muebles-cocina"], ["encimera", "muebles-cocina"], ["fontaneria", "solado"], ["cuadro", "electricidad"],
 ];
 
+const OFICIOS = ["Demoliciones", "Albañilería", "Fontanería", "Electricidad", "Climatización", "Suelos y alicatados", "Sanitarios y grifería", "Cocina", "Carpintería", "Pintura", "Exterior", "Residuos y limpieza"];
+
 const ZONAS: { id: string; re: RegExp; nombre: string; m2: number }[] = [
   { id: "bano", re: /\b(cuarto de bano|banos?)\b/, nombre: "baño", m2: 5 },
   { id: "aseo", re: /\baseos?\b/, nombre: "aseo", m2: 3 },
@@ -176,7 +180,7 @@ const DE_COCINA = ["q-cocina", "muebles-cocina", "encimera", "fregadero", "elect
 const DE_CASA = ["fontaneria", "electricidad", "escombros", "limpieza"];
 
 type Zona = { id: string; nombre: string; m2: number; tamanos?: number[]; largo?: number; reforma?: boolean; lados?: [number, number]; dicha: boolean; veces: number; suelo?: number };
-type Linea = { regla: Regla; zona: Zona | null; cantidad: number | null; precio: number | null; explicita: boolean; delPaquete: boolean };
+type Linea = { regla: Regla; zona: Zona | null; cantidad: number | null; precio: number | null; explicita: boolean; delPaquete: boolean; suelta?: boolean };
 
 function medir(m: Medida, z: Zona, alto: number): number {
   if (m === "suelo") return z.suelo ?? z.m2;
@@ -198,6 +202,8 @@ export function generarPartidas(descripcion: string, tarifas: Tarifa[] = []): Re
   let zona: Zona | null = null;
   let alto = 2.5;
 
+  /** Zonas nombradas en la frase que se está leyendo. */
+  let nombradas = new Set<Zona>();
   const meter = (regla: Regla, cantidad: number | null, precio: number | null, explicita: boolean, delPaquete = false) => {
     const suya = DE_BANO.includes(regla.id) ? "bano" : DE_COCINA.includes(regla.id) ? "cocina" : null;
     const donde = (suya && zona?.id !== suya && !(suya === "bano" && zona?.id === "aseo") && zonas.find((z) => z.id === suya)) || zona;
@@ -207,7 +213,7 @@ export function generarPartidas(descripcion: string, tarifas: Tarifa[] = []): Re
       if (precio !== null) ya.precio = precio;
       return;
     }
-    lineas.push({ regla, zona: donde, cantidad, precio, explicita, delPaquete });
+    lineas.push({ regla, zona: donde, cantidad, precio, explicita, delPaquete, suelta: !!donde && !suya && !nombradas.has(donde) });
   };
 
   for (const frase of texto.split(/[;\n]+|\.(?!\d)/)) {
@@ -218,6 +224,7 @@ export function generarPartidas(descripcion: string, tarifas: Tarifa[] = []): Re
     let ultimas: Regla[] = [];
     const desde = lineas.length;
     const zonasAntes = zonas.length;
+    nombradas = new Set();
     // Frase nueva: si se reforma toda la casa, se vuelve a hablar de la casa
     zona = zonas.find((z) => z.id === "vivienda") ?? zona;
     const trozos = frase.replace(/paredes y (los )?techos?|techos? y (las )?paredes/gi, "paredes")
@@ -267,6 +274,7 @@ export function generarPartidas(descripcion: string, tarifas: Tarifa[] = []): Re
         }
         // "Quitar azulejos de suelo y paredes de un aseo": lo dicho antes en la frase es de ese aseo
         for (const l of lineas.slice(desde)) l.zona ??= zona;
+        nombradas.add(zona);
         if (largo) zona.largo = largo;
         paquete = reformando && z.id in PAQUETES;
         if (paquete) zona.reforma = true;
@@ -348,6 +356,7 @@ export function generarPartidas(descripcion: string, tarifas: Tarifa[] = []): Re
   // "Baño 2,5 x 1,80 completo": sin decir ningún trabajo, se entiende la reforma entera
   if (!lineas.length && !sinEntender.length) for (const z of zonas.filter((x) => x.id in PAQUETES)) {
     zona = z;
+    nombradas.add(z);
     z.reforma = true;
     for (const id of PAQUETES[z.id]) meter(PORID.get(id)!, null, null, false, true);
   }
@@ -375,8 +384,12 @@ export function generarPartidas(descripcion: string, tarifas: Tarifa[] = []): Re
   if (fuera.some((f) => f.id === "electricidad")) quedan = quedan.filter((l) => l.explicita || l.regla.id !== "cuadro");
   const sinTechos = fuera.some((f) => f.id === "techo-pintura");
   const variasZonas = new Set(quedan.map((l) => l.zona)).size > 1;
+  // Cada zona en reforma es un capítulo ("Baño", "Cocina"); lo demás va por oficios
+  const enObra = zonas.filter((z) => z.reforma && z.id !== "vivienda");
+  const capituloDe = (l: Linea) => (l.zona && !l.suelta && enObra.includes(l.zona) ? l.zona.nombre[0].toUpperCase() + l.zona.nombre.slice(1) : DETALLES[l.regla.id][0]);
+  const orden = [...new Set([...enObra.map((z) => z.nombre[0].toUpperCase() + z.nombre.slice(1)), ...OFICIOS])];
   const partidas = quedan
-    .sort((a, b) => ORDEN.get(a.regla.id)! - ORDEN.get(b.regla.id)!)
+    .sort((a, b) => orden.indexOf(capituloDe(a)) - orden.indexOf(capituloDe(b)) || ORDEN.get(a.regla.id)! - ORDEN.get(b.regla.id)!)
     .map((l): Propuesta => {
       const { regla: r, zona: z } = l;
       let q = l.cantidad;
@@ -404,7 +417,8 @@ export function generarPartidas(descripcion: string, tarifas: Tarifa[] = []): Re
       }
       const propio = propios.get(`${r.id}|${r.ud}`);
       return {
-        concept: r.concepto + (variasZonas && z ? ` (${z.nombre})` : ""),
+        chapter: capituloDe(l), detail: DETALLES[r.id][1],
+        concept: r.concepto + (variasZonas && z && !l.suelta && !enObra.includes(z) ? ` (${z.nombre})` : ""),
         unit: r.ud, quantity: q === null ? null : Math.min(q, 100_000),
         price: l.precio ?? propio ?? base,
         precio: l.precio !== null ? "dicho" : propio !== undefined ? "tuyo" : "orientativo",
@@ -412,7 +426,7 @@ export function generarPartidas(descripcion: string, tarifas: Tarifa[] = []): Re
       };
     });
 
-  for (const s of sinEntender) partidas.push({ concept: s[0].toUpperCase() + s.slice(1, 300), unit: "ud", quantity: 1, price: null, precio: "falta", cantidad: "calculada" });
+  for (const s of sinEntender) partidas.push({ chapter: "Otros trabajos", detail: "", concept: s[0].toUpperCase() + s.slice(1, 300), unit: "ud", quantity: 1, price: null, precio: "falta", cantidad: "calculada" });
   for (const z of zonas) if (!z.dicha && (z.tamanos?.length ?? 0) < z.veces && quedan.some((l) => l.zona === z && l.regla.medida && l.cantidad === null)) avisos.push(`No has dicho cuánto mide (${z.nombre}). He puesto ${z.m2} m²: escríbelo y vuelve a generar.`);
   const reformadas = zonas.filter((z) => z.reforma);
   const titulo = partidas.length ? (reformadas.length ? `Reforma de ${reformadas.map((z) => (z.veces > 1 ? `${z.veces} ${z.nombre}s`.replace("habitacións", "habitaciones") : z.nombre)).filter((x, i, a) => a.indexOf(x) === i).slice(0, 3).join(", ").replace(/, ([^,]*)$/, " y $1")}` : partidas.length === 1 ? partidas[0].concept : `${partidas.reduce((a, b) => ((b.quantity ?? 0) * (b.price ?? 0) > (a.quantity ?? 0) * (a.price ?? 0) ? b : a)).concept} y otros trabajos`) : "";

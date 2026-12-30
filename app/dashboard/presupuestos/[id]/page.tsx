@@ -23,8 +23,8 @@ export default async function PresupuestoPage({ params, searchParams }: { params
       <div style={{ maxWidth: "900px", margin: "0 auto" }}>
         <div className="titulo-pag"><div><h1>Editar presupuesto</h1>{q.status === "ENVIADO" && <p>Tu cliente verá los cambios en el mismo enlace.</p>}</div></div>
         <PresupuestoEditor userId={user.id} tarifas={await tarifasDe(user.id)} inicial={{
-          id: q.id, title: q.title, clientName: q.clientName ?? "", clientPhone: q.clientPhone ?? "", location: q.location ?? "", notes: q.notes ?? "", taxRate: q.taxRate,
-          validUntil: q.validUntil ? q.validUntil.toISOString().slice(0, 10) : "", items: q.items.map(({ concept, unit, quantity, price }) => ({ concept, unit, quantity, price })),
+          id: q.id, title: q.title, clientName: q.clientName ?? "", clientPhone: q.clientPhone ?? "", clientTaxId: q.clientTaxId ?? "", location: q.location ?? "", notes: q.notes ?? "", taxRate: q.taxRate,
+          validUntil: q.validUntil ? q.validUntil.toISOString().slice(0, 10) : "", items: q.items.map(({ chapter, concept, detail, unit, quantity, price }) => ({ chapter, concept, detail, unit, quantity, price })),
         }} />
       </div>
     );

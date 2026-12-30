@@ -24,11 +24,12 @@ export type DatosPresupuesto = {
   title: string;
   clientName: string;
   clientPhone: string;
+  clientTaxId?: string;
   location: string;
   notes: string;
   taxRate: number;
   validUntil: string;
-  items: { concept: string; unit: string; quantity: number; price: number }[];
+  items: { chapter?: string | null; concept: string; detail?: string | null; unit: string; quantity: number; price: number }[];
 };
 
 const texto = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
@@ -52,7 +53,7 @@ export async function guardarPresupuesto(d: DatosPresupuesto) {
     if (!(quantity > 0 && quantity <= 1_000_000) || !(price >= 0 && price <= MAX_AMOUNT) || quantity * price > MAX_AMOUNT) {
       return fail("INVALID", `Revisa la cantidad y el precio de «${concept.slice(0, 40)}».`);
     }
-    items.push({ order, concept, unit: UNIDADES.includes(i.unit) ? i.unit : "ud", quantity: Math.round(quantity * 1000) / 1000, price: Math.round(price * 100) / 100 });
+    items.push({ order, chapter: texto(i.chapter, 100) || null, concept, detail: texto(i.detail, 1500) || null, unit: UNIDADES.includes(i.unit) ? i.unit : "ud", quantity: Math.round(quantity * 1000) / 1000, price: Math.round(price * 100) / 100 });
   }
   if (!items.length) return fail("INVALID", "Añade al menos una partida.");
 
@@ -61,6 +62,7 @@ export async function guardarPresupuesto(d: DatosPresupuesto) {
     title,
     clientName: texto(d.clientName, 150),
     clientPhone: texto(d.clientPhone, 40),
+    clientTaxId: texto(d.clientTaxId, 30) || null,
     location: texto(d.location, 200),
     notes: texto(d.notes, 3000),
     taxRate: [21, 10, 0].includes(d.taxRate) ? d.taxRate : 21,
@@ -118,7 +120,7 @@ export async function duplicarPresupuesto(id: string) {
   if (!q) return fail("INVALID", "No se encuentra el presupuesto.");
   return guardarPresupuesto({
     title: `${q.title} (copia)`, clientName: "", clientPhone: "", location: "", notes: q.notes ?? "", taxRate: q.taxRate, validUntil: "",
-    items: q.items.map(({ concept, unit, quantity, price }) => ({ concept, unit, quantity, price })),
+    items: q.items.map(({ chapter, concept, detail, unit, quantity, price }) => ({ chapter, concept, detail, unit, quantity, price })),
   });
 }
 

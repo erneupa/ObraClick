@@ -11,19 +11,37 @@ import { borrarBorrador, guardarBorrador, leerBorrador } from "@/lib/borrador";
 import { generarPartidas } from "@/lib/generarPartidas";
 import { CASILLA_NUMERO, UNIDADES, enCasilla, leerNumero, euros, totales } from "@/lib/formato";
 
-type Linea = { k: number; concept: string; unit: string; quantity: string; price: string; auto?: boolean; notaPrecio?: string; notaCantidad?: string };
+type Capitulo = { k: number; titulo: string };
+type Linea = { k: number; cap: number; concept: string; detail: string; unit: string; quantity: string; price: string; auto?: boolean; notaPrecio?: string; notaCantidad?: string };
 const NOTA_PRECIO = { orientativo: "Precio orientativo", tuyo: "Tu precio de otras veces", falta: "Falta el precio", dicho: "" };
 const NOTA_CANTIDAD = { calculada: "Cantidad calculada", falta: "Falta la cantidad", dicha: "" };
-const CAMPOS = ["title", "clientName", "clientPhone", "location", "validUntil", "notes"];
+const CAMPOS = ["title", "clientName", "clientPhone", "clientTaxId", "location", "validUntil", "notes"];
 type Tarifa = { concept: string; unit: string; price: number };
 const num = (s: string) => leerNumero(s) ?? 0;
 const enTexto = enCasilla;
+const UNO: Capitulo[] = [{ k: 0, titulo: "" }];
+
+/** Reparte las partidas guardadas en capítulos seguidos. */
+function repartir(items: DatosPresupuesto["items"]) {
+  const caps: Capitulo[] = [];
+  const lineas: Linea[] = items.map((i, k) => {
+    const titulo = i.chapter ?? "";
+    if (caps.at(-1)?.titulo !== titulo) caps.push({ k: caps.length, titulo });
+    return { k, cap: caps.length - 1, concept: i.concept, detail: i.detail ?? "", unit: i.unit, quantity: enTexto(i.quantity), price: enTexto(i.price) };
+  });
+  return { caps, lineas };
+}
 
 export default function PresupuestoEditor({ inicial, tarifas, userId }: { inicial?: DatosPresupuesto; tarifas: Tarifa[]; userId: string }) {
   const router = useRouter();
   const clave = useRef(inicial?.items.length ?? 1);
-  const [lineas, setLineas] = useState<Linea[]>(() => inicial?.items.map((i, k) => ({ k, concept: i.concept, unit: i.unit, quantity: enTexto(i.quantity), price: enTexto(i.price) })) ?? [{ k: 0, concept: "", unit: "ud", quantity: "1", price: "" }]);
+  const [guardado] = useState(() => (inicial?.items.length ? repartir(inicial.items) : null));
+  const [caps, setCaps] = useState<Capitulo[]>(guardado?.caps ?? UNO);
+  const [todas, setLineas] = useState<Linea[]>(guardado?.lineas ?? [{ k: 0, cap: 0, concept: "", detail: "", unit: "ud", quantity: "1", price: "" }]);
+  // En el orden de los capítulos, que es como se numeran y se guardan
+  const lineas = caps.flatMap((c) => todas.filter((l) => l.cap === c.k));
   const [iva, setIva] = useState(inicial?.taxRate ?? 21);
+  const [abiertas, setAbiertas] = useState<number[]>([]);
   const [obra, setObra] = useState("");
   const [avisos, setAvisos] = useState<string[]>([]);
   const tituloAuto = useRef("");
@@ -50,17 +68,21 @@ export default function PresupuestoEditor({ inicial, tarifas, userId }: { inicia
     if (inicial || !copia.current.lista) return;
     copia.current.reloj = setTimeout(() => {
       const campos = Object.fromEntries(CAMPOS.map((n) => [n, (forma.current?.elements.namedItem(n) as HTMLInputElement | null)?.value ?? ""]));
-      if (obra.trim() || lineas.some((l) => l.concept.trim() || l.price) || Object.values(campos).some(Boolean)) guardarBorrador(userId, { obra, lineas, iva, campos });
+      if (obra.trim() || caps.some((c) => c.titulo) || lineas.some((l) => l.concept.trim() || l.price) || Object.values(campos).some(Boolean)) guardarBorrador(userId, { obra, caps, lineas, iva, campos });
       else borrarBorrador();
     }, 400);
   };
   const apuntarCopia = useEffectEvent(apuntar);
-  useEffect(() => { apuntarCopia(); }, [obra, lineas, iva]);
+  useEffect(() => { apuntarCopia(); }, [obra, todas, caps, iva]);
   const recuperar = useEffectEvent(() => {
-    const b = leerBorrador<{ obra: string; lineas: Linea[]; iva: number; campos: Record<string, string> }>(userId);
+    const b = leerBorrador<{ obra: string; caps?: Capitulo[]; lineas: Linea[]; iva: number; campos: Record<string, string> }>(userId);
     if (b) {
-      setObra(b.obra); setLineas(b.lineas); setIva(b.iva); setRecuperado(true);
-      clave.current = Math.max(0, ...b.lineas.map((l) => l.k)) + 1;
+      setObra(b.obra);
+      // Los que se guardaron antes de haber capítulos van todos en uno
+      const guardados = b.caps?.length ? b.caps : UNO;
+      setCaps(guardados);
+      setLineas(b.lineas.map((l) => ({ ...l, detail: l.detail ?? "", cap: guardados.some((c) => c.k === l.cap) ? l.cap : guardados[0].k }))); setIva(b.iva); setRecuperado(true);
+      clave.current = Math.max(0, ...b.lineas.map((l) => l.k), ...guardados.map((c) => c.k)) + 1;
       for (const n of CAMPOS) { const c = forma.current?.elements.namedItem(n) as HTMLInputElement | null; if (c) c.value = b.campos[n] ?? ""; }
     }
     copia.current.lista = true;
@@ -84,16 +106,36 @@ export default function PresupuestoEditor({ inicial, tarifas, userId }: { inicia
     if (!r.partidas.length) { setAvisos(["No he encontrado ningún trabajo. Prueba con algo como: pintar un piso de 80 m² y cambiar 5 puertas."]); return; }
     // Se conserva lo escrito a mano y se cambia lo generado antes
     const mias = lineas.filter((l) => !l.auto && (l.concept.trim() || l.price));
-    setLineas([...mias, ...r.partidas.map((p) => ({
-      k: ++clave.current, concept: p.concept, unit: p.unit, quantity: p.quantity === null ? "" : enTexto(p.quantity), price: p.price === null ? "" : enTexto(p.price),
+    const nuevos: Capitulo[] = caps.filter((c) => mias.some((l) => l.cap === c.k));
+    const capDe = (titulo: string) => {
+      let c = nuevos.find((x) => x.titulo === titulo);
+      if (!c) nuevos.push((c = { k: ++clave.current, titulo }));
+      return c.k;
+    };
+    const generadas = r.partidas.map((p) => ({
+      k: ++clave.current, cap: capDe(p.chapter), concept: p.concept, detail: p.detail, unit: p.unit, quantity: p.quantity === null ? "" : enTexto(p.quantity), price: p.price === null ? "" : enTexto(p.price),
       auto: true, notaPrecio: NOTA_PRECIO[p.precio], notaCantidad: NOTA_CANTIDAD[p.cantidad],
-    }))]);
+    }));
+    setCaps(nuevos);
+    setLineas([...mias, ...generadas]);
     setAvisos(r.avisos);
     const titulo = document.getElementById("q-t") as HTMLInputElement | null;
     if (titulo && (!titulo.value || titulo.value === tituloAuto.current)) { titulo.value = r.titulo; tituloAuto.current = r.titulo; }
     toast(r.partidas.length === 1 ? "1 partida creada" : `${r.partidas.length} partidas creadas`, "success");
     setTimeout(() => document.getElementById("partidas")?.scrollIntoView({ behavior: "smooth" }), 50);
   }
+
+  function anadir(cap: number) {
+    const k = ++clave.current;
+    setLineas((x) => [...x, { k, cap, concept: "", detail: "", unit: lineas.filter((l) => l.cap === cap).at(-1)?.unit ?? "ud", quantity: "1", price: "" }]);
+    return k;
+  }
+  function quitar(l: Linea) {
+    setLineas((x) => x.filter((y) => y.k !== l.k));
+    // Un capítulo sin partidas no sale en el presupuesto
+    if (caps.length > 1 && lineas.filter((y) => y.cap === l.cap).length === 1) setCaps((x) => x.filter((c) => c.k !== l.cap));
+  }
+  const enfocar = (id: string) => setTimeout(() => document.getElementById(id)?.focus(), 0);
 
   async function guardar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -103,8 +145,8 @@ export default function PresupuestoEditor({ inicial, tarifas, userId }: { inicia
     setOcupado(true); setError(null);
     try {
       const r = await guardarPresupuesto({
-        id: inicial?.id, title: v("title"), clientName: v("clientName"), clientPhone: v("clientPhone"), location: v("location"), notes: v("notes"), validUntil: v("validUntil"), taxRate: iva,
-        items: lineas.map((l) => ({ concept: l.concept, unit: l.unit, quantity: num(l.quantity), price: num(l.price) })),
+        id: inicial?.id, title: v("title"), clientName: v("clientName"), clientPhone: v("clientPhone"), clientTaxId: v("clientTaxId"), location: v("location"), notes: v("notes"), validUntil: v("validUntil"), taxRate: iva,
+        items: lineas.map((l) => ({ chapter: caps.find((c) => c.k === l.cap)?.titulo ?? "", concept: l.concept, detail: l.detail, unit: l.unit, quantity: num(l.quantity), price: num(l.price) })),
       });
       if (r.ok) { if (!inicial) olvidar(); toast("Presupuesto guardado", "success"); router.push(`/dashboard/presupuestos/${r.id}`); return; }
       if (r.code === "TRIAL_EXPIRED") setMejorar(r.error); else setError(r.error);
@@ -118,7 +160,7 @@ export default function PresupuestoEditor({ inicial, tarifas, userId }: { inicia
         <div className="aviso-prueba" role="status"><p><b>Sigues donde lo dejaste.</b> Este presupuesto se quedó a medias.</p><button type="button" className="btn-secondary" onClick={() => {
           if (!confirm("¿Borrar lo escrito y empezar de cero?")) return;
           borrarBorrador(); forma.current?.reset(); setRecuperado(false); setObra(""); setAvisos([]); setIva(21);
-          setLineas([{ k: ++clave.current, concept: "", unit: "ud", quantity: "1", price: "" }]);
+          setCaps(UNO); setLineas([{ k: ++clave.current, cap: 0, concept: "", detail: "", unit: "ud", quantity: "1", price: "" }]);
         }}>Empezar de cero</button></div>
       )}
       {!inicial && (
@@ -140,7 +182,10 @@ export default function PresupuestoEditor({ inicial, tarifas, userId }: { inicia
             <div><label htmlFor="q-p">Teléfono</label><input id="q-p" type="tel" name="clientPhone" maxLength={40} defaultValue={inicial?.clientPhone} /></div>
           </div>
           <div className="dos-campos">
+            <div><label htmlFor="q-d">DNI o CIF</label><input id="q-d" name="clientTaxId" maxLength={30} autoCapitalize="characters" defaultValue={inicial?.clientTaxId} /></div>
             <div><label htmlFor="q-l">Dirección</label><input id="q-l" name="location" maxLength={200} defaultValue={inicial?.location} /></div>
+          </div>
+          <div className="dos-campos">
             <div><label htmlFor="q-v">Vale hasta</label><input id="q-v" type="date" name="validUntil" defaultValue={inicial?.validUntil} /></div>
           </div>
         </div>
@@ -150,28 +195,43 @@ export default function PresupuestoEditor({ inicial, tarifas, userId }: { inicia
         <h2 className="panel-tit" id="partidas">Partidas</h2>
         {orientativos > 0 && <p className="gen-revisa"><b>Revisa los precios.</b> {orientativos === 1 ? "Hay 1 orientativo" : `Hay ${orientativos} orientativos`}: no son los tuyos ni los de tu zona.</p>}
         <datalist id="tarifas">{tarifas.map((x) => <option key={x.concept} value={x.concept} />)}</datalist>
-        <ol className="partidas">
-          {lineas.map((l, n) => (
+        {caps.map((c, n) => {
+          const suyas = lineas.filter((l) => l.cap === c.k);
+          return (
+            <div key={c.k} className="capitulo-ed" role="group" aria-label={c.titulo || `Capítulo ${n + 1}`}>
+              <div className="cap-cab">
+                <div><label htmlFor={`cap${c.k}`}>{caps.length > 1 ? `Capítulo ${n + 1}` : "Capítulo (opcional)"}</label><input id={`cap${c.k}`} maxLength={100} value={c.titulo} onChange={(e) => setCaps((x) => x.map((y) => (y.k === c.k ? { ...y, titulo: e.target.value } : y)))} placeholder="Ej.: Baño" /></div>
+                {caps.length > 1 && <b>{euros(totales(suyas.map((l) => ({ quantity: num(l.quantity), price: num(l.price) })), 0).base)}</b>}
+              </div>
+              <ol className="partidas">
+                {suyas.map((l) => (
             <li key={l.k}>
-              <div className="con"><label htmlFor={`c${l.k}`}>Partida {n + 1}</label><input id={`c${l.k}`} list="tarifas" required maxLength={300} value={l.concept} onChange={(e) => cambia(l.k, { concept: e.target.value })} placeholder="Ej.: Alicatado de paredes" /></div>
+              <div className="con"><label htmlFor={`c${l.k}`}>Partida {lineas.indexOf(l) + 1}</label><input id={`c${l.k}`} list="tarifas" required maxLength={300} value={l.concept} onChange={(e) => cambia(l.k, { concept: e.target.value })} placeholder="Ej.: Alicatado de paredes" /></div>
               <div><label htmlFor={`n${l.k}`}>Cantidad</label><input id={`n${l.k}`} {...CASILLA_NUMERO} required value={l.quantity} onChange={(e) => cambia(l.k, { quantity: e.target.value })} /></div>
               <div><label htmlFor={`u${l.k}`}>Unidad</label><select id={`u${l.k}`} value={l.unit} onChange={(e) => cambia(l.k, { unit: e.target.value })}>{UNIDADES.map((u) => <option key={u}>{u}</option>)}</select></div>
               <div><label htmlFor={`e${l.k}`}>Precio (€)</label><input id={`e${l.k}`} {...CASILLA_NUMERO} required value={l.price} onChange={(e) => cambia(l.k, { price: e.target.value })} placeholder="0" /></div>
               <div className="imp"><b>{euros(totales([{ quantity: num(l.quantity), price: num(l.price) }], 0).base)}</b>
-                {lineas.length > 1 && <button type="button" className="icono-btn mal" aria-label={`Quitar la partida ${n + 1}`} onClick={() => setLineas((x) => x.filter((y) => y.k !== l.k))}><Icono n="borrar" /></button>}
+                {lineas.length > 1 && <button type="button" className="icono-btn mal" aria-label={`Quitar la partida ${lineas.indexOf(l) + 1}`} onClick={() => quitar(l)}><Icono n="borrar" /></button>}
               </div>
               {(l.notaPrecio || l.notaCantidad) && <p className="nota">{[l.notaCantidad, l.notaPrecio].filter(Boolean).join(" · ")}</p>}
+              {abiertas.includes(l.k)
+                ? <div className="det"><label htmlFor={`d${l.k}`}>Qué incluye</label><textarea id={`d${l.k}`} rows={3} maxLength={1500} value={l.detail} onChange={(e) => setLineas((x) => x.map((y) => (y.k === l.k ? { ...y, detail: e.target.value } : y)))} placeholder="Materiales, cómo se hace, qué no entra" /></div>
+                : <button type="button" className="enlace det" aria-label={`${l.detail ? "Cambiar la" : "Añadir"} descripción de la partida ${lineas.indexOf(l) + 1}`} onClick={() => { setAbiertas((x) => [...x, l.k]); enfocar(`d${l.k}`); }}>{l.detail ? <span className="det-txt">{l.detail}</span> : "Añadir descripción"}</button>}
             </li>
-          ))}
-        </ol>
-        <button type="button" className="btn-secondary" onClick={() => { const k = ++clave.current; setLineas((x) => [...x, { k, concept: "", unit: x.at(-1)?.unit ?? "ud", quantity: "1", price: "" }]); setTimeout(() => document.getElementById(`c${k}`)?.focus(), 0); }}><Icono n="mas" />Añadir partida</button>
+                ))}
+              </ol>
+              <button type="button" className="btn-secondary" aria-label={caps.length > 1 ? `Añadir partida a ${c.titulo || `capítulo ${n + 1}`}` : "Añadir partida"} onClick={() => enfocar(`c${anadir(c.k)}`)}><Icono n="mas" />Añadir partida</button>
+            </div>
+          );
+        })}
+        <button type="button" className="btn-secondary" style={{ marginTop: "18px" }} onClick={() => { const k = ++clave.current; setCaps((x) => [...x, { k, titulo: "" }]); anadir(k); enfocar(`cap${k}`); }}><Icono n="mas" />Añadir capítulo</button>
       </section>
 
       <section className="glass-panel ajustes">
         <h2 className="panel-tit">Condiciones</h2>
         <div className="forma-col">
           <div style={{ maxWidth: "240px" }}><label htmlFor="q-i">IVA</label><select id="q-i" value={iva} onChange={(e) => setIva(Number(e.target.value))}><option value={21}>21 %</option><option value={10}>10 %</option><option value={0}>Sin IVA</option></select></div>
-          <div><label htmlFor="q-n">Notas para el cliente</label><textarea id="q-n" name="notes" rows={4} maxLength={3000} defaultValue={inicial?.notes} placeholder="Forma de pago, plazos, qué no está incluido" style={{ width: "100%", padding: "10px 13px" }} /></div>
+          <div><label htmlFor="q-n">Notas para el cliente</label><textarea id="q-n" name="notes" rows={4} maxLength={3000} defaultValue={inicial?.notes} placeholder={"Una condición por línea. Ej.:\nNo incluye azulejos ni sanitarios.\nSe paga la mitad al empezar y el resto al terminar."} style={{ width: "100%", padding: "10px 13px" }} /></div>
         </div>
       </section>
 

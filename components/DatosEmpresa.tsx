@@ -6,7 +6,7 @@ import { toast } from "@/components/ToastProvider";
 import { guardarEmpresa } from "@/lib/acciones-empresa";
 import { comprimirLogo } from "@/lib/imagen";
 
-type Datos = { name: string; companyName: string; role: string; cif: string; companyAddress: string; companyPhone: string; logo: string | null };
+type Datos = { name: string; companyName: string; role: string; cif: string; companyAddress: string; companyPhone: string; companyCity: string; companyEmail: string; logo: string | null };
 
 export default function DatosEmpresa({ inicial, roles }: { inicial: Datos; roles: string[] }) {
   const [logo, setLogo] = useState(inicial.logo);
@@ -42,6 +42,10 @@ export default function DatosEmpresa({ inicial, roles }: { inicial: Datos; roles
       </div>
       <div className="dos-campos">
         <div><label htmlFor="dir">Dirección</label><input id="dir" type="text" name="companyAddress" maxLength={200} defaultValue={inicial.companyAddress} /></div>
+        <div><label htmlFor="pob">Población</label><input id="pob" type="text" name="companyCity" maxLength={100} defaultValue={inicial.companyCity} /></div>
+      </div>
+      <div className="dos-campos">
+        <div><label htmlFor="cor">Correo para clientes</label><input id="cor" type="email" name="companyEmail" maxLength={150} defaultValue={inicial.companyEmail} /></div>
         <div><label htmlFor="tel">Teléfono</label><input id="tel" type="tel" name="companyPhone" maxLength={40} defaultValue={inicial.companyPhone} /></div>
       </div>
       <div>
