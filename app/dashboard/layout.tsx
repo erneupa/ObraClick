@@ -7,7 +7,7 @@ import DashboardHeader from "@/components/DashboardHeader";
 import ColaPartes from "@/components/ColaPartes";
 import type { Contexto } from "@/lib/cola";
 import { ROL_OPERARIO } from "@/lib/servidor";
-import { diasDePrueba } from "@/lib/formato";
+import { diasDePrueba, esPro } from "@/lib/formato";
 
 export const instant = false;
 
@@ -68,7 +68,7 @@ export default async function DashboardLayout({
   // Fuera del try: redirect() funciona lanzando una excepción
   if (operario) redirect("/trabajo");
 
-  const isPro = plan === "PRO" || plan === "ENTERPRISE";
+  const isPro = esPro(plan);
   const dias = diasDePrueba(plan, trialEndsAt);
 
   return (

@@ -386,7 +386,7 @@ export default function AuthForm({ serverError }: { serverError?: string }) {
             </div>
           </div>
           <p style={{ margin: "-6px 0 0 0", fontSize: "14px", color: "var(--text-secondary)", display: "flex", alignItems: "center", gap: "5px" }}>
-            <Icono n="candado" /> <span>Lo usamos para dar una sola prueba por empresa.</span>
+            <Icono n="candado" /> <span>Sale en tus presupuestos. Solo puede haber una cuenta por empresa.</span>
           </p>
 
           <div>
@@ -488,7 +488,7 @@ export default function AuthForm({ serverError }: { serverError?: string }) {
               background: "var(--accent-primary)"
             }}
           >
-            {loading ? "Creando cuenta..." : "Empezar la prueba"}
+            {loading ? "Creando cuenta..." : "Crear cuenta gratis"}
           </button>
         </form>
       )}

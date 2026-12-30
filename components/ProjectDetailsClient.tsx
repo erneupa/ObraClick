@@ -31,7 +31,7 @@ import ExtrasObra from "@/components/ExtrasObra";
 import HorasObra from "@/components/HorasObra";
 import Tique from "@/components/Tique";
 import EdificioObra from "@/components/EdificioObra";
-import { ESTADOS, euros, fecha } from "@/lib/formato";
+import { esPro, ESTADOS, euros, fecha } from "@/lib/formato";
 
 interface ProjectDetailsClientProps {
   project: any;
@@ -64,7 +64,7 @@ export default function ProjectDetailsClient({
   const [clientToken, setClientToken] = useState<string | null>(project.clientToken || null);
   const [sharingLoading, setSharingLoading] = useState(false);
 
-  const isPro = userPlan === "PRO" || userPlan === "ENTERPRISE";
+  const isPro = esPro(userPlan);
   const isTrialExpired = !isPro && trialEndsAt ? new Date() > new Date(trialEndsAt) : false;
   const pasado = project.budget > 0 && project.spent > project.budget;
 

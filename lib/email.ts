@@ -92,7 +92,7 @@ export async function sendWelcomeEmail(to: string, userName: string) {
     subject: "Tu cuenta de CertiObra está lista",
     html: plantilla(
       `Hola, ${escapeHtml(userName)}`,
-      "<p style=\"margin:0;\">Ya puedes crear tu primera obra, apuntar gastos y hacer partes con foto y firma. Tienes 14 días de prueba, sin tarjeta.</p>",
+      "<p style=\"margin:0;\">Ya puedes crear tu primera obra, apuntar gastos y hacer partes con foto y firma. Es gratis durante la beta.</p>",
       "Crear mi primera obra",
       `${getSiteUrl()}/dashboard`
     ),

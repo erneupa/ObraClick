@@ -1,3 +1,4 @@
+import { BETA_GRATIS } from "@/lib/formato";
 import Link from "next/link";
 import { LogoutButton } from "./AuthButtons";
 import ThemeToggle from "./ThemeToggle";
@@ -10,7 +11,7 @@ export default function DashboardHeader({ nombre, rol, imagen, isPro, dias }: Pr
     <header className="cab-app">
       <div className="grupo">
         <Link href="/dashboard" className="marca-movil"><Logo t={30} />CertiObra</Link>
-        {isPro ? <span className="etq ok">Pro</span> : dias !== null && (
+        {isPro ? <span className="etq ok">{BETA_GRATIS ? "Beta gratis" : "Pro"}</span> : dias !== null && (
           <span className={`etq ${dias > 0 ? "azul" : "mal"}`}>{dias > 0 ? <>{dias} {dias === 1 ? "día" : "días"}<span className="solo-ancho"> de prueba</span></> : "Prueba terminada"}</span>
         )}
       </div>

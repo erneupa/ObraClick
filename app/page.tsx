@@ -13,8 +13,8 @@ export const metadata = { alternates: { canonical: "/" } };
 // El mismo texto se ve en la página y va en los datos estructurados.
 const preguntas: [string, string][] = [
   ["¿Tengo que instalar algo?", "No. Se abre en el navegador del móvil, la tableta o el ordenador. Si quieres, puedes añadirla a la pantalla de inicio como una app más."],
-  ["¿Qué incluye la prueba?", "14 días con una obra y hasta dos personas en el equipo, con presupuestos, partes, horas, gastos e incidencias. No pedimos tarjeta."],
-  ["¿Qué pasa cuando acaban los 14 días?", "Dejas de poder añadir o cambiar datos hasta que actives el plan Pro. No se cobra nada de forma automática."],
+  ["¿De verdad es gratis?", "Sí, mientras dure la beta. No pedimos tarjeta y no hay límite de obras ni de personas. A cambio, nos ayuda mucho que nos cuentes qué falla o qué echas en falta."],
+  ["¿Y si luego es de pago?", "Te avisaremos antes y decidirás tú. No se cobra nada de forma automática y siempre podrás descargar tus datos."],
   ["¿Qué ve mi cliente?", "Abre un enlace y ve el avance, los hitos, los partes con sus fotos y las incidencias, y puede aprobar los extras. No ve tus gastos ni necesita cuenta. Puedes anular el enlace cuando quieras."],
   ["¿Qué ve mi equipo?", "Cada persona ve solo las obras que le asignas. Puede apuntar partes, sus horas, tiques y avisos. No ve presupuestos, gastos ni lo que cobra nadie."],
   ["¿Funciona sin cobertura?", "Los partes sí: se escriben, se guardan en el móvil y se envían al volver a abrir CertiObra con conexión. Hace falta haber entrado antes con cobertura en ese móvil."],
@@ -46,10 +46,10 @@ export default async function HomePage() {
               <h1>Controla tus obras desde el móvil</h1>
               <p>Presupuestos que el cliente acepta con un enlace, partes con foto y firma, horas y gastos. Todo en un solo sitio, para ti y tu equipo.</p>
               <div className={s.botones}>
-                <Link href={entrada} className={s.amarillo}>{session?.user ? "Ir a mi panel" : "Probar 14 días gratis"}</Link>
+                <Link href={entrada} className={s.amarillo}>{session?.user ? "Ir a mi panel" : "Probar gratis"}</Link>
                 <a href="#funciones" className={s.linea}>Ver qué hace</a>
               </div>
-              <p className={s.peque}>Sin tarjeta y sin permanencia.</p>
+              <p className={s.peque}>Gratis durante la beta, sin tarjeta.</p>
             </div>
             <Edificio />
           </div>
@@ -123,20 +123,13 @@ export default async function HomePage() {
 
         <section id="precios" className={s.precios}>
           <div className={s.ancho}>
-            <h2>Un precio por empresa, no por usuario</h2>
-            <div className={s.planes}>
-              <div>
-                <h3>Prueba</h3>
-                <p className={s.precio}><strong>0 €</strong> durante 14 días</p>
-                <ul><li>1 obra</li><li>Hasta 2 personas en el equipo</li><li>Presupuestos, partes, horas y gastos</li><li>Enlace para tu cliente</li></ul>
-                <Link href={entrada} className={s.linea}>Empezar la prueba</Link>
-              </div>
+            <h2>Gratis durante la beta</h2>
+            <div className={`${s.planes} ${s.uno}`}>
               <div className={s.pro}>
-                <h3>Pro</h3>
-                <p className={s.precio}><strong>79 €</strong> al mes + IVA</p>
-                <ul><li>Obras sin límite</li><li>Equipo sin límite</li><li>Todo lo de la prueba</li><li>Sin permanencia</li></ul>
-                <Link href={entrada} className={s.amarillo}>Probar antes de pagar</Link>
-                <p className={s.peque}>Estamos en beta: el plan Pro se activa a petición, después de la prueba.</p>
+                <p className={s.precio}><strong>0 €</strong> sin tarjeta</p>
+                <ul><li>Todas tus obras y todo tu equipo</li><li>Presupuestos, partes, horas, gastos y extras</li><li>Enlace para cada cliente</li><li>PDF sin marca de agua</li></ul>
+                <Link href={entrada} className={s.amarillo}>{session?.user ? "Ir a mi panel" : "Crear cuenta gratis"}</Link>
+                <p className={s.peque}>Si algún día hay un plan de pago, te avisaremos antes. Nadie paga sin haberlo aceptado.</p>
               </div>
             </div>
           </div>
@@ -153,7 +146,7 @@ export default async function HomePage() {
           <div className={s.ancho}>
             <h2>Prueba con la obra que tienes ahora</h2>
             <p>Mete el parte de hoy y mira si te ahorra trabajo.</p>
-            <Link href={entrada} className={s.amarillo}>{session ? "Ir a mi panel" : "Probar 14 días gratis"}</Link>
+            <Link href={entrada} className={s.amarillo}>{session?.user ? "Ir a mi panel" : "Probar gratis"}</Link>
           </div>
         </section>
       </main>

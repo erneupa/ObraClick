@@ -13,10 +13,10 @@ export default function Pagina() {
       <LandingHeader />
       <main className="legal">
         <h1>Aviso legal</h1>
-        <p className="text-secondary">Última actualización: 29 de diciembre de 2026.</p>
+        <p className="text-secondary">Última actualización: 30 de diciembre de 2026.</p>
         <h2>Qué es CertiObra</h2>
-        <p>CertiObra es un programa web para llevar obras y reformas: presupuestos, partes, horas, gastos e incidencias. Está en fase beta y todavía no se puede contratar un plan de pago desde la web.</p>
-        <p>Antes de abrir el pago publicaremos aquí el nombre del titular, su NIF y su domicilio.</p>
+        <p>CertiObra es un programa web para llevar obras y reformas: presupuestos, partes, horas, gastos e incidencias. Está en fase beta, es gratis y no se vende nada en esta web.</p>
+        <p>Antes de ofrecer un plan de pago publicaremos aquí el nombre del titular, su NIF y su domicilio.</p>
         <p>Contacto: <a href={`mailto:${CONTACTO}`}>{CONTACTO}</a></p>
         <h2>Propiedad del programa</h2>
         <p>El diseño, los textos y el código de CertiObra son de su titular. Los datos, las fotos y los documentos que subes son tuyos.</p>

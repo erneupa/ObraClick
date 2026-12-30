@@ -7,7 +7,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Entrar o crear cuenta",
-  description: "Entra en CertiObra o crea tu cuenta y prueba 14 días gratis, sin tarjeta.",
+  description: "Entra en CertiObra o crea tu cuenta. Es gratis durante la beta.",
   alternates: {
     canonical: "/login",
   },
@@ -28,7 +28,7 @@ export default async function LoginPage({
   }
 
   return (
-    <Acceso titulo="Entra en CertiObra" texto="O crea tu cuenta y prueba 14 días gratis, sin tarjeta.">
+    <Acceso titulo="Entra en CertiObra" texto="O crea tu cuenta. Es gratis durante la beta.">
       <AuthForm serverError={params?.error} />
     </Acceso>
   );

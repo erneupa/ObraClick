@@ -10,9 +10,19 @@ export const ESTADOS: Record<string, { texto: string; clase: string }> = {
   FINALIZADA: { texto: "Finalizada", clase: "" },
 };
 
+/**
+ * Beta gratuita: sin precios, sin prueba de 14 días, sin límites y sin marca de agua.
+ * Para volver a cobrar: ponerlo en false, avisar antes a los usuarios, darles una fecha
+ * nueva en trialEndsAt (la antigua ya habrá pasado y se quedarían bloqueados) y rehacer
+ * los textos de precios de la portada, los términos y los datos estructurados.
+ */
+export const BETA_GRATIS: boolean = true;
+
+export const esPro = (plan: string | null | undefined) => BETA_GRATIS || plan === "PRO" || plan === "ENTERPRISE";
+
 /** Días que quedan de prueba. null si no hay prueba (plan Pro o sin fecha). */
 export function diasDePrueba(plan: string | null | undefined, fin: Date | string | null | undefined): number | null {
-  if (plan === "PRO" || plan === "ENTERPRISE" || !fin) return null;
+  if (esPro(plan) || !fin) return null;
   return Math.max(0, Math.ceil((new Date(fin).getTime() - Date.now()) / 86_400_000));
 }
 

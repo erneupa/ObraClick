@@ -67,7 +67,7 @@ export default async function CalculadoraPage({ params }: Props) {
         <section className={s.final}><div className={s.ancho}>
           <h2>¿Llevas la obra tú?</h2>
           <p>Apunta los gastos, los partes y las fotos en CertiObra y compáralos con tu presupuesto.</p>
-          <Link href="/login" className={s.amarillo}>Probar 14 días gratis</Link>
+          <Link href="/login" className={s.amarillo}>Probar gratis</Link>
         </div></section>
         <section className={s.banda}><div className={s.ancho}>
           <h2>También te puede servir</h2>

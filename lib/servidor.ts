@@ -2,7 +2,7 @@ import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { totales } from "@/lib/formato";
+import { esPro, totales } from "@/lib/formato";
 
 // ================= HELPERS =================
 //
@@ -83,7 +83,7 @@ export function fail<C extends string>(code: C, error: string) {
 export type TrialInfo = { plan: string | null; trialEndsAt: Date | null };
 
 export function isProPlan(plan: string | null | undefined): boolean {
-  return plan === "PRO" || plan === "ENTERPRISE";
+  return esPro(plan);
 }
 
 // CERROJO 2: Verificación de período de prueba de 14 días

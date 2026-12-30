@@ -27,7 +27,7 @@ export const metadata: Metadata = {
     template: "%s | CertiObra",
   },
   description:
-    "Programa para reformas y obras: presupuestos que el cliente acepta con un enlace, partes con foto y firma, horas y gastos. Prueba de 14 días sin tarjeta.",
+    "Programa para reformas y obras: presupuestos que el cliente acepta con un enlace, partes con foto y firma, horas y gastos. Gratis durante la beta.",
   applicationName: "CertiObra",
   authors: [{ name: "CertiObra", url: siteUrl }],
   generator: "Next.js",
@@ -57,7 +57,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "CertiObra | Tus obras desde el móvil",
     description:
-      "Presupuestos, partes con foto y firma, horas y gastos. 14 días gratis, sin tarjeta.",
+      "Presupuestos, partes con foto y firma, horas y gastos. Gratis durante la beta.",
   },
   robots: {
     index: true,
@@ -105,22 +105,7 @@ const jsonLdSoftwareApp = {
   // Sin aggregateRating: valoraciones inventadas en datos estructurados incumplen las
   // directrices de Google y pueden ser consideradas publicidad engañosa. Añádelo solo
   // cuando tengas reseñas reales y verificables.
-  offers: [
-    {
-      "@type": "Offer",
-      price: "0",
-      priceCurrency: "EUR",
-      name: "Prueba de 14 días",
-      description: "14 días con 1 obra y hasta 2 personas en el equipo",
-    },
-    {
-      "@type": "Offer",
-      price: "79",
-      priceCurrency: "EUR",
-      name: "Pro",
-      description: "Obras activas ilimitadas, equipo sin límite y certificaciones en PDF",
-    },
-  ],
+  offers: { "@type": "Offer", price: "0", priceCurrency: "EUR", name: "Beta gratuita" },
   featureList: [
     "Presupuestos que el cliente acepta desde un enlace",
     "Partes diarios con foto y firma, también sin cobertura",
