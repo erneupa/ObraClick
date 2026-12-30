@@ -427,6 +427,13 @@ input[type="checkbox"] { accent-color: var(--accent-primary); }
 .partidas li { display: grid; grid-template-columns: minmax(0, 1fr) 92px 92px 116px 150px; gap: 10px 12px; align-items: end; padding: 14px 0; border-top: 1px solid var(--surface-border); }
 .partidas li:first-child { border-top: 0; padding-top: 0; }
 .partidas .imp { display: flex; align-items: center; justify-content: flex-end; min-height: 46px; gap: 4px; font-variant-numeric: tabular-nums; }
+.partidas .nota { grid-column: 1 / -1; margin: 0; font-size: 14px; color: var(--text-secondary); align-self: start; }
+#partidas { scroll-margin-top: 90px; }
+.generador label { display: block; margin-bottom: 8px; }
+.generador textarea { width: 100%; padding: 12px 13px; margin-bottom: 14px; }
+.generador p { margin: 12px 0 0; font-size: 14px; line-height: 1.45; }
+.gen-avisos { margin: 14px 0 0; padding: 12px 14px 12px 30px; border: 1px solid var(--surface-border); border-radius: 8px; line-height: 1.45; }
+.gen-revisa { margin: 0 0 16px; line-height: 1.45; }
 .presu-pie { position: sticky; bottom: 14px; z-index: 20; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding: 14px 20px; margin-top: 18px; background: #0b1c5c; color: #fff; border-radius: 10px; }
 .presu-pie div span { display: block; font-size: 14px; }
 .presu-pie strong { font-size: 26px; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
@@ -462,7 +469,7 @@ input[type="checkbox"] { accent-color: var(--accent-primary); }
 
 @media (max-width: 760px) {
   .partidas li { grid-template-columns: 1fr 1fr 1.2fr; }
-  .partidas .con, .partidas .imp { grid-column: 1 / -1; }
+  .partidas .con, .partidas .imp, .partidas .nota { grid-column: 1 / -1; }
   .partidas .imp { justify-content: space-between; min-height: 0; }
   .presu-pie { bottom: calc(72px + env(safe-area-inset-bottom, 0px)); padding: 12px 14px; }
   .barra-movil :is(a, button) { flex: 1 1 auto !important; padding: 0 7px !important; font-size: 12.5px !important; letter-spacing: -0.01em; }

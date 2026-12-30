@@ -7,9 +7,12 @@ import Icono from "@/components/Icono";
 import UpgradeModal from "@/components/UpgradeModal";
 import { toast } from "@/components/ToastProvider";
 import { type DatosPresupuesto, guardarPresupuesto } from "@/lib/acciones-presupuestos";
+import { generarPartidas } from "@/lib/generarPartidas";
 import { CASILLA_NUMERO, UNIDADES, enCasilla, leerNumero, euros, totales } from "@/lib/formato";
 
-type Linea = { k: number; concept: string; unit: string; quantity: string; price: string };
+type Linea = { k: number; concept: string; unit: string; quantity: string; price: string; auto?: boolean; notaPrecio?: string; notaCantidad?: string };
+const NOTA_PRECIO = { orientativo: "Precio orientativo", tuyo: "Tu precio de otras veces", falta: "Falta el precio", dicho: "" };
+const NOTA_CANTIDAD = { calculada: "Cantidad calculada", falta: "Falta la cantidad", dicha: "" };
 type Tarifa = { concept: string; unit: string; price: number };
 const num = (s: string) => leerNumero(s) ?? 0;
 const enTexto = enCasilla;
@@ -19,6 +22,9 @@ export default function PresupuestoEditor({ inicial, tarifas }: { inicial?: Dato
   const clave = useRef(inicial?.items.length ?? 1);
   const [lineas, setLineas] = useState<Linea[]>(() => inicial?.items.map((i, k) => ({ k, concept: i.concept, unit: i.unit, quantity: enTexto(i.quantity), price: enTexto(i.price) })) ?? [{ k: 0, concept: "", unit: "ud", quantity: "1", price: "" }]);
   const [iva, setIva] = useState(inicial?.taxRate ?? 21);
+  const [obra, setObra] = useState("");
+  const [avisos, setAvisos] = useState<string[]>([]);
+  const tituloAuto = useRef("");
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mejorar, setMejorar] = useState<string | null>(null);
@@ -26,15 +32,35 @@ export default function PresupuestoEditor({ inicial, tarifas }: { inicial?: Dato
 
   const cambia = (k: number, c: Partial<Linea>) => setLineas((x) => x.map((l) => {
     if (l.k !== k) return l;
-    const n = { ...l, ...c };
+    // En cuanto se toca una partida generada, deja de estar por revisar
+    const n = { ...l, ...c, auto: false, ...("price" in c && { notaPrecio: "" }), ...("quantity" in c && { notaCantidad: "" }) };
     // Al repetir un trabajo de otro presupuesto, se propone el mismo precio
     const antes = c.concept && !l.price ? tarifas.find((y) => y.concept === c.concept) : undefined;
     return antes ? { ...n, unit: antes.unit, price: enTexto(antes.price) } : n;
   }));
 
+  const orientativos = lineas.filter((l) => l.notaPrecio === NOTA_PRECIO.orientativo).length;
+
+  function generar() {
+    const r = generarPartidas(obra, tarifas);
+    if (!r.partidas.length) { setAvisos(["No he encontrado ningún trabajo. Prueba con algo como: pintar un piso de 80 m² y cambiar 5 puertas."]); return; }
+    // Se conserva lo escrito a mano y se cambia lo generado antes
+    const mias = lineas.filter((l) => !l.auto && (l.concept.trim() || l.price));
+    setLineas([...mias, ...r.partidas.map((p) => ({
+      k: ++clave.current, concept: p.concept, unit: p.unit, quantity: p.quantity === null ? "" : enTexto(p.quantity), price: p.price === null ? "" : enTexto(p.price),
+      auto: true, notaPrecio: NOTA_PRECIO[p.precio], notaCantidad: NOTA_CANTIDAD[p.cantidad],
+    }))]);
+    setAvisos(r.avisos);
+    const titulo = document.getElementById("q-t") as HTMLInputElement | null;
+    if (titulo && (!titulo.value || titulo.value === tituloAuto.current)) { titulo.value = r.titulo; tituloAuto.current = r.titulo; }
+    toast(r.partidas.length === 1 ? "1 partida creada" : `${r.partidas.length} partidas creadas`, "success");
+    setTimeout(() => document.getElementById("partidas")?.scrollIntoView({ behavior: "smooth" }), 50);
+  }
+
   async function guardar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const d = new FormData(e.currentTarget);
+    if (orientativos && !confirm(`${orientativos === 1 ? "Queda 1 precio orientativo" : `Quedan ${orientativos} precios orientativos`} sin revisar. ¿Guardar igualmente?`)) return;
     const v = (n: string) => String(d.get(n) ?? "");
     setOcupado(true); setError(null);
     try {
@@ -50,6 +76,16 @@ export default function PresupuestoEditor({ inicial, tarifas }: { inicial?: Dato
 
   return (
     <form onSubmit={guardar} className="presu-forma">
+      {!inicial && (
+        <section className="glass-panel ajustes generador">
+          <h2 className="panel-tit">Cuéntame la obra</h2>
+          <label htmlFor="q-o">Escribe o dicta lo que hay que hacer, con medidas</label>
+          <textarea id="q-o" rows={4} maxLength={3000} value={obra} onChange={(e) => setObra(e.target.value)} placeholder="Ej.: Reforma de baño de 5 m², cambiar bañera por plato de ducha, 3 enchufes y pintar el pasillo de 8 m²" />
+          <button type="button" className="btn-primary" disabled={!obra.trim()} onClick={generar}><Icono n="parte" />Generar presupuesto</button>
+          <p className="text-secondary">Usa tus precios de otros presupuestos. Donde no haya, pone uno orientativo sin IVA para que lo cambies.</p>
+          {avisos.length > 0 && <ul role="status" className="gen-avisos">{avisos.map((a) => <li key={a}>{a}</li>)}</ul>}
+        </section>
+      )}
       <section className="glass-panel ajustes">
         <h2 className="panel-tit">Trabajo y cliente</h2>
         <div className="forma-col">
@@ -66,7 +102,8 @@ export default function PresupuestoEditor({ inicial, tarifas }: { inicial?: Dato
       </section>
 
       <section className="glass-panel ajustes">
-        <h2 className="panel-tit">Partidas</h2>
+        <h2 className="panel-tit" id="partidas">Partidas</h2>
+        {orientativos > 0 && <p className="gen-revisa"><b>Revisa los precios.</b> {orientativos === 1 ? "Hay 1 orientativo" : `Hay ${orientativos} orientativos`}: no son los tuyos ni los de tu zona.</p>}
         <datalist id="tarifas">{tarifas.map((x) => <option key={x.concept} value={x.concept} />)}</datalist>
         <ol className="partidas">
           {lineas.map((l, n) => (
@@ -78,6 +115,7 @@ export default function PresupuestoEditor({ inicial, tarifas }: { inicial?: Dato
               <div className="imp"><b>{euros(totales([{ quantity: num(l.quantity), price: num(l.price) }], 0).base)}</b>
                 {lineas.length > 1 && <button type="button" className="icono-btn mal" aria-label={`Quitar la partida ${n + 1}`} onClick={() => setLineas((x) => x.filter((y) => y.k !== l.k))}><Icono n="borrar" /></button>}
               </div>
+              {(l.notaPrecio || l.notaCantidad) && <p className="nota">{[l.notaCantidad, l.notaPrecio].filter(Boolean).join(" · ")}</p>}
             </li>
           ))}
         </ol>
