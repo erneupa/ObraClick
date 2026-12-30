@@ -4,7 +4,7 @@ import { useState } from "react";
 import Icono from "@/components/Icono";
 import { toast } from "@/components/ToastProvider";
 import { borrarExtra, crearExtra } from "@/lib/acciones-presupuestos";
-import { euros, fecha } from "@/lib/formato";
+import { CASILLA_NUMERO, euros, fecha } from "@/lib/formato";
 
 export type ExtraVista = { id: string; concept: string; description: string | null; amount: number; status: string; decidedAt: Date | string | null; decidedName: string | null };
 export const ESTADO_EXTRA: Record<string, { texto: string; clase: string }> = {
@@ -58,7 +58,7 @@ export default function ExtrasObra({ projectId, extras, hayEnlace, alCompartir, 
           <h3 className="mini-tit">Nuevo extra</h3>
           <form onSubmit={crear} className="forma-col">
             <div><label className="campo" htmlFor="x-c">Trabajo *</label><input id="x-c" name="concept" type="text" required maxLength={150} placeholder="Ej.: Mover un enchufe" /></div>
-            <div><label className="campo" htmlFor="x-i">Importe sin IVA (€) *</label><input id="x-i" name="amount" type="number" required min={0.01} step={0.01} inputMode="decimal" placeholder="80" /></div>
+            <div><label className="campo" htmlFor="x-i">Importe sin IVA (€) *</label><input id="x-i" name="amount" {...CASILLA_NUMERO} required placeholder="80" /></div>
             <div><label className="campo" htmlFor="x-d">Detalle</label><textarea id="x-d" name="description" rows={3} maxLength={1000} placeholder="Qué incluye" /></div>
             <button type="submit" className="btn-primary" disabled={ocupado}>{ocupado ? "Guardando…" : "Guardar extra"}</button>
           </form>

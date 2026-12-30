@@ -1,12 +1,14 @@
 "use client";
 
+import Link from "next/link";
+import { aprobarGasto } from "@/lib/acciones-obra";
 import { useState } from "react";
 import { addExpense } from "@/lib/actions";
 import { toast } from "./ToastProvider";
 import Icono from "@/components/Icono";
 import Ventana from "@/components/Ventana";
 import Tique from "@/components/Tique";
-import { euros, fecha } from "@/lib/formato";
+import { hoy, CASILLA_NUMERO, euros, fecha } from "@/lib/formato";
 
 interface FinancesClientProps {
   projects: any[];
@@ -21,6 +23,10 @@ export default function FinancesClient({ projects, expenses, totalBudget, totalS
   const [categoryFilter, setCategoryFilter] = useState("TODOS");
   const [projectFilter, setProjectFilter] = useState("TODOS");
 
+
+  // Excel ejecuta lo que empieza por = + - @; el apóstrofo lo deja en texto
+  const celda = (s: string) => `"${(/^[=+\-@]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`;
+
   function exportToCSV() {
     if (filteredExpenses.length === 0) {
       toast("No hay gastos para exportar con los filtros actuales", "info");
@@ -29,12 +35,12 @@ export default function FinancesClient({ projects, expenses, totalBudget, totalS
 
     const headers = ["Fecha", "Obra", "Concepto", "Categoría", "Proveedor / Subcontrata", "Estado", "Importe (€)"];
     const rows = filteredExpenses.map((e) => [
-      new Date(e.date).toLocaleDateString("es-ES"),
-      `"${(e.project?.name || "Obra").replace(/"/g, '""')}"`,
-      `"${e.concept.replace(/"/g, '""')}"`,
-      `"${e.category.replace(/"/g, '""')}"`,
-      `"${(e.supplier || "-").replace(/"/g, '""')}"`,
-      `"${e.status.replace(/"/g, '""')}"`,
+      new Date(e.date).toLocaleDateString("es-ES", { timeZone: "Europe/Madrid" }),
+      celda(e.project?.name || "Obra"),
+      celda(e.concept),
+      celda(nombreCategoria[e.category] ?? e.category),
+      celda(e.supplier || ""),
+      celda(e.status === "PAGADO" ? "Pagado" : e.status === "PENDIENTE" ? "Pendiente" : "En revisión"),
       e.amount.toFixed(2).replace(".", ","),
     ]);
 
@@ -48,7 +54,7 @@ export default function FinancesClient({ projects, expenses, totalBudget, totalS
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-    toast("Archivo CSV de gastos descargado con éxito", "success");
+    toast("Gastos descargados", "success");
   }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -75,6 +81,7 @@ export default function FinancesClient({ projects, expenses, totalBudget, totalS
     { key: "SUBCONTRATAS", label: "Subcontratas" },
     { key: "OTROS", label: "Otros" },
   ];
+  const nombreCategoria = Object.fromEntries(categories.map((c) => [c.key, c.label]));
 
   const categoryTotals = categories.map((cat) => {
     const total = expenses
@@ -91,7 +98,6 @@ export default function FinancesClient({ projects, expenses, totalBudget, totalS
 
   const totalFiltrado = filteredExpenses.reduce((s, e) => s + e.amount, 0);
   const maximo = Math.max(1, ...categoryTotals.map((c) => c.total));
-  const nombreCategoria = Object.fromEntries(categories.map((c) => [c.key, c.label]));
   const queda = totalBudget - totalSpent;
 
   return (
@@ -137,8 +143,8 @@ export default function FinancesClient({ projects, expenses, totalBudget, totalS
           <ul className="lista-lineas">
             {filteredExpenses.map((e) => (
               <li key={e.id} className="gasto">
-                <span><b>{e.concept}</b><br /><small>{[e.project?.name, nombreCategoria[e.category] ?? e.category, e.supplier, e.invoiceNumber, fecha(e.date), e.authorName && `Lo apuntó ${e.authorName}`].filter(Boolean).join(" · ")}{e.receipt && <> · <a className="enlace" href={`/api/tiques/${e.receipt.id}`} target="_blank" rel="noreferrer">Ver tique</a></>}</small></span>
-                <span className="importe"><b>{euros(e.amount)}</b><span className={`etq ${e.status === "PAGADO" ? "ok" : "aviso"}`}>{e.status === "PAGADO" ? "Pagado" : e.status === "PENDIENTE" ? "Pendiente" : "En revisión"}</span></span>
+                <span><Link href={`/dashboard/proyectos/${e.projectId}?ver=gastos`}><b>{e.concept}</b></Link><br /><small>{[e.project?.name, nombreCategoria[e.category] ?? e.category, e.supplier, e.invoiceNumber, fecha(e.date), e.authorName && `Lo apuntó ${e.authorName}`].filter(Boolean).join(" · ")}{e.receipt && <> · <a className="enlace" href={`/api/tiques/${e.receipt.id}`} target="_blank" rel="noreferrer">Ver tique</a></>}</small></span>
+                <span className="importe"><b>{euros(e.amount)}</b><span className={`etq ${e.status === "PAGADO" ? "ok" : "aviso"}`}>{e.status === "PAGADO" ? "Pagado" : e.status === "PENDIENTE" ? "Pendiente" : "En revisión"}</span>{e.status === "EN_REVISION" && <button type="button" className="enlace" style={{ minHeight: "44px" }} onClick={async () => { try { await aprobarGasto(e.id); toast("Gasto revisado", "success"); } catch { toast("No se ha podido cambiar", "error"); } }}>Dar por bueno</button>}</span>
               </li>
             ))}
           </ul>
@@ -176,10 +182,9 @@ export default function FinancesClient({ projects, expenses, totalBudget, totalS
                 <div>
                   <label htmlFor="fina-3" className="campo">Importe (€) *</label>
                   <input id="fina-3" 
-                    type="number" 
+                    {...CASILLA_NUMERO} 
                     name="amount" 
                     required 
-                    step="0.01" 
                     placeholder="2450.00"
                   />
                 </div>
@@ -219,7 +224,7 @@ export default function FinancesClient({ projects, expenses, totalBudget, totalS
                 </div>
               </div>
 
-              <div><label htmlFor="fina-7" className="campo">Fecha</label><input id="fina-7" type="date" name="date" /></div>
+              <div><label htmlFor="fina-7" className="campo">Fecha</label><input id="fina-7" type="date" name="date" defaultValue={hoy()} /></div>
 
               <div style={{ display: "flex", justifyContent: "flex-end", gap: "12px", marginTop: "12px" }}>
                 <button 

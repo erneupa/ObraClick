@@ -7,10 +7,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const t = new URL(req.url).searchParams.get("t");
   const foto = await prisma.reportPhoto.findUnique({
     where: { id },
-    select: { data: true, dailyReport: { select: { projectId: true, project: { select: { clientToken: true } } } } },
+    select: { data: true, dailyReport: { select: { clientVisible: true, projectId: true, project: { select: { clientToken: true } } } } },
   });
   if (!foto) return new Response(null, { status: 404 });
-  const cliente = !!t && t === foto.dailyReport.project.clientToken;
+  const cliente = !!t && foto.dailyReport.clientVisible && t === foto.dailyReport.project.clientToken;
   if (!cliente) {
     const user = await getSessionUser().catch(() => null);
     if (!user || !(await accesoObra(user.id, foto.dailyReport.projectId))) return new Response(null, { status: 404 });

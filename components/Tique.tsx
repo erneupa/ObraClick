@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import Icono from "@/components/Icono";
 import { toast } from "@/components/ToastProvider";
 import { comprimir } from "@/lib/imagen";
+import { enCasilla } from "@/lib/formato";
 import { leerTique } from "@/lib/tique";
 
 /**
@@ -42,7 +43,7 @@ export default function Tique() {
       pon("invoiceNumber", d.numero);
       pon("date", d.fecha);
       pon("supplier", d.proveedor);
-      const hay = pon("amount", d.importe);
+      const hay = pon("amount", d.importe && enCasilla(d.importe));
       setEstado(hay ? "Revisa los datos antes de guardar." : "No se ve bien el total. Ponlo tú.");
     } catch {
       setEstado("No se ha podido leer. La foto se guarda igual; rellena los datos tú.");

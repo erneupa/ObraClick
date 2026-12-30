@@ -5,6 +5,7 @@ import Icono from "@/components/Icono";
 import Ventana from "@/components/Ventana";
 import { toast } from "@/components/ToastProvider";
 import { guardarAcceso, quitarAcceso } from "@/lib/acciones-equipo";
+import { CASILLA_NUMERO } from "@/lib/formato";
 import { compartirEnlace } from "@/lib/compartir";
 
 type Miembro = { id: string; name: string; accountId: string | null; hourlyCost: number | null; assignments: { projectId: string }[] };
@@ -46,7 +47,7 @@ export default function AccesoEquipo({ miembro: m, obras, cerrar, alCaducar }: {
           {obras.length === 0 && <p className="text-secondary" style={{ margin: 0 }}>Aún no tienes obras abiertas.</p>}
           {obras.map((o) => <label key={o.id} className="casilla"><input type="checkbox" checked={elegidas.includes(o.id)} onChange={(e) => setElegidas((x) => e.target.checked ? [...x, o.id] : x.filter((y) => y !== o.id))} /><span>{o.name}</span></label>)}
         </fieldset>
-        <div><label className="campo" htmlFor="a-c">Coste por hora (€)</label><input id="a-c" type="text" inputMode="decimal" value={coste} onChange={(e) => setCoste(e.target.value)} placeholder="Opcional" /><small className="text-secondary">Solo lo ves tú. Vale para las horas que se apunten desde ahora.</small></div>
+        <div><label className="campo" htmlFor="a-c">Coste por hora (€)</label><input id="a-c" {...CASILLA_NUMERO} value={coste} onChange={(e) => setCoste(e.target.value)} placeholder="Opcional" /><small className="text-secondary">Solo lo ves tú. Vale para las horas que se apunten desde ahora.</small></div>
         <button type="submit" className="btn-primary" disabled={ocupado}>{ocupado ? "Guardando…" : dentro ? "Guardar" : "Crear invitación"}</button>
         {dentro && <button type="button" className="btn-secondary" style={{ color: "var(--mal)" }} disabled={ocupado} onClick={async () => {
           if (!confirm(`¿Quitar el acceso a ${m.name}?`)) return;

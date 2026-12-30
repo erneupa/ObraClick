@@ -55,7 +55,7 @@ export async function guardarPresupuesto(d: DatosPresupuesto) {
   }
   if (!items.length) return fail("INVALID", "Añade al menos una partida.");
 
-  const hasta = d.validUntil ? new Date(`${texto(d.validUntil, 10)}T23:59:59`) : null;
+  const hasta = d.validUntil ? new Date(`${texto(d.validUntil, 10)}T21:59:59Z`) : null;
   const data = {
     title,
     clientName: texto(d.clientName, 150),

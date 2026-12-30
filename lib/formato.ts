@@ -1,7 +1,27 @@
 export const euros = (n: number) =>
   n.toLocaleString("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: Number.isInteger(n) ? 0 : 2, useGrouping: true });
 
-export const fecha = (d: Date | string) => new Date(d).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" });
+export const fecha = (d: Date | string) => new Date(d).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Madrid" });
+
+/** Hoy en España, como lo piden las casillas de fecha (2026-12-30). */
+export const hoy = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" });
+
+/**
+ * Lee un número como se escribe en España: "12,50", "1.250" y "1.250,50".
+ * También acepta el punto decimal ("12.5"). Devuelve null si no es un número.
+ */
+export function leerNumero(texto: string): number | null {
+  let s = texto.replace(/[\s€]/g, "");
+  if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+  else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
+  return /^\d*\.?\d+$|^\d+\.$/.test(s) ? Number(s) : null;
+}
+
+/** Al revés: para rellenar una casilla con un importe guardado. */
+export const enCasilla = (n: number) => String(n).replace(".", ",");
+
+/** Atributos comunes de las casillas de dinero y horas. No se usa type="number": según el idioma del navegador se come la coma. */
+export const CASILLA_NUMERO = { type: "text", inputMode: "decimal", autoComplete: "off", pattern: "[0-9.,\\s€]+", title: "Un número, por ejemplo 1.250,50" } as const;
 
 export const ESTADOS: Record<string, { texto: string; clase: string }> = {
   PLANIFICACION: { texto: "En planificación", clase: "azul" },

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Icono from "@/components/Icono";
 import Ventana from "@/components/Ventana";
 import { 
@@ -26,12 +26,14 @@ import {
 import UpgradeModal from "@/components/UpgradeModal";
 import EditProjectModal from "@/components/EditProjectModal";
 import { toast } from "@/components/ToastProvider";
+import VerCliente from "@/components/VerCliente";
+import { verIncidencia } from "@/lib/acciones-obra";
 import PartesObra from "@/components/PartesObra";
 import ExtrasObra from "@/components/ExtrasObra";
 import HorasObra from "@/components/HorasObra";
 import Tique from "@/components/Tique";
 import EdificioObra from "@/components/EdificioObra";
-import { esPro, ESTADOS, euros, fecha } from "@/lib/formato";
+import { hoy, CASILLA_NUMERO, enCasilla, esPro, ESTADOS, euros, fecha } from "@/lib/formato";
 
 interface ProjectDetailsClientProps {
   project: any;
@@ -39,7 +41,11 @@ interface ProjectDetailsClientProps {
   trialEndsAt?: string | null;
   userId: string;
   equipo: { id: string; name: string }[];
+  ver?: string;
 }
+
+const PESTANAS = { hitos: 1, diario: 1, incidencias: 1, gastos: 1, extras: 1, horas: 1 };
+type Pestana = keyof typeof PESTANAS;
 
 const PARTIDAS: Record<string, string> = { MATERIALES: "Materiales", MANO_DE_OBRA: "Mano de obra", MAQUINARIA: "Maquinaria", SUBCONTRATAS: "Subcontratas", OTROS: "Otros" };
 
@@ -49,9 +55,11 @@ export default function ProjectDetailsClient({
   trialEndsAt = null,
   userId,
   equipo,
+  ver,
 }: ProjectDetailsClientProps) {
-  const [activeTab, setActiveTab] = useState<"hitos" | "diario" | "incidencias" | "gastos" | "extras" | "horas">("hitos");
+  const [activeTab, setActiveTab] = useState<Pestana>(ver && ver in PESTANAS ? (ver as Pestana) : "hitos");
   const [loading, setLoading] = useState(false);
+  const guardando = useRef(false);
   const [exportingPdf, setExportingPdf] = useState(false);
   const [exportingFullReport, setExportingFullReport] = useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
@@ -116,6 +124,9 @@ export default function ProjectDetailsClient({
   // Handle adding milestone
   async function handleAddMilestone(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    // Un doble toque no debe guardar dos veces
+    if (guardando.current) return;
+    guardando.current = true;
     setLoading(true);
     const formData = new FormData(e.currentTarget);
     formData.append("projectId", project.id);
@@ -129,8 +140,9 @@ export default function ProjectDetailsClient({
         setShowUpgradeModal(true);
         return;
       }
-      toast("Error al añadir hito", "error");
+      toast("No se ha podido añadir el hito", "error");
     } finally {
+      guardando.current = false;
       setLoading(false);
     }
   }
@@ -138,6 +150,9 @@ export default function ProjectDetailsClient({
   // Handle adding incident
   async function handleAddIncident(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    // Un doble toque no debe guardar dos veces
+    if (guardando.current) return;
+    guardando.current = true;
     setLoading(true);
     const formData = new FormData(e.currentTarget);
     formData.append("projectId", project.id);
@@ -151,8 +166,9 @@ export default function ProjectDetailsClient({
         setShowUpgradeModal(true);
         return;
       }
-      toast("Error al registrar incidencia", "error");
+      toast("No se ha podido guardar la incidencia", "error");
     } finally {
+      guardando.current = false;
       setLoading(false);
     }
   }
@@ -175,6 +191,9 @@ export default function ProjectDetailsClient({
   // Handle adding expense
   async function handleAddExpense(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    // Un doble toque no debe guardar dos veces
+    if (guardando.current) return;
+    guardando.current = true;
     setLoading(true);
     const formData = new FormData(e.currentTarget);
     formData.append("projectId", project.id);
@@ -188,8 +207,9 @@ export default function ProjectDetailsClient({
         setShowUpgradeModal(true);
         return;
       }
-      toast("Error al registrar gasto", "error");
+      toast("No se ha guardado. Revisa el concepto y el importe.", "error");
     } finally {
+      guardando.current = false;
       setLoading(false);
     }
   }
@@ -490,6 +510,7 @@ export default function ProjectDetailsClient({
                 <div className="abajo">
                   <span className={`etq ${inc.status === "RESUELTA" ? "ok" : inc.status === "ABIERTA" ? "mal" : "aviso"}`}>{inc.status === "RESUELTA" ? "Resuelta" : inc.status === "ABIERTA" ? "Abierta" : "En proceso"}</span>
                   {inc.status !== "RESUELTA" && <span className={`etq ${inc.priority === "URGENTE" || inc.priority === "ALTA" ? "mal" : ""}`}>Prioridad {String(inc.priority).toLowerCase()}</span>}
+                  <VerCliente visible={inc.clientVisible} titulo={inc.title} cambiar={(v) => verIncidencia(inc.id, project.id, v)} />
                   {inc.status !== "RESUELTA" && <button type="button" className="btn-secondary" onClick={() => handleResolveIncident(inc.id)}><Icono n="bien" />Marcar resuelta</button>}
                 </div>
               </article>
@@ -592,10 +613,9 @@ export default function ProjectDetailsClient({
                   <div>
                     <label htmlFor="proj-13" className="campo">Importe (€) *</label>
                     <input id="proj-13" 
-                      type="number" 
+                      {...CASILLA_NUMERO} 
                       name="amount" 
                       required 
-                      step="0.01" 
                       placeholder="1850"
                     />
                   </div>
@@ -622,7 +642,7 @@ export default function ProjectDetailsClient({
                   />
                 </div>
                 <div className="dos-campos">
-                  <div><label htmlFor="proj-f" className="campo">Fecha</label><input id="proj-f" type="date" name="date" /></div>
+                  <div><label htmlFor="proj-f" className="campo">Fecha</label><input id="proj-f" type="date" name="date" defaultValue={hoy()} /></div>
                   <div><label htmlFor="proj-nf" className="campo">Nº de factura</label><input id="proj-nf" type="text" name="invoiceNumber" maxLength={50} /></div>
                 </div>
                 <button type="submit" disabled={loading} className="btn-primary" style={{ padding: "10px", fontSize: "14px", width: "100%" }}>
@@ -745,11 +765,10 @@ export default function ProjectDetailsClient({
                 <div>
                   <label htmlFor="proj-29" className="campo">Importe (€) *</label>
                   <input id="proj-29" 
-                    type="number" 
+                    {...CASILLA_NUMERO} 
                     name="amount" 
-                    required 
-                    step="0.01"
-                    defaultValue={editingExpense.amount}
+                    required
+                    defaultValue={enCasilla(editingExpense.amount)}
                   />
                 </div>
                 <div>

@@ -5,11 +5,10 @@ import Link from "next/link";
 import Icono from "@/components/Icono";
 import { toast } from "@/components/ToastProvider";
 import { apuntarHoras, borrarHoras } from "@/lib/acciones-equipo";
-import { euros, fecha } from "@/lib/formato";
+import { hoy, CASILLA_NUMERO, euros, fecha } from "@/lib/formato";
 
 export type Hora = { id: string; date: Date | string; hours: number; note: string | null; memberName: string; hourlyCost?: number | null };
 const h = (n: number) => `${n.toLocaleString("es-ES", { maximumFractionDigits: 2 })} h`;
-const hoy = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 10); };
 
 /** Formulario de horas. Sin `equipo`, son las horas de quien está usando la app. */
 export function HorasForm({ projectId, equipo, alCaducar }: { projectId: string; equipo?: { id: string; name: string }[]; alCaducar?: () => void }) {
@@ -33,7 +32,7 @@ export function HorasForm({ projectId, equipo, alCaducar }: { projectId: string;
       {equipo && <div><label className="campo" htmlFor="h-quien">Quién *</label><select id="h-quien" name="memberId" required>{equipo.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></div>}
       <div className="dos-campos">
         <div><label className="campo" htmlFor="h-dia">Día *</label><input id="h-dia" type="date" name="date" required defaultValue={dia} max={dia} /></div>
-        <div><label className="campo" htmlFor="h-horas">Horas *</label><input id="h-horas" type="number" name="hours" required min={0.25} max={24} step={0.25} inputMode="decimal" placeholder="8" /></div>
+        <div><label className="campo" htmlFor="h-horas">Horas *</label><input id="h-horas" {...CASILLA_NUMERO} name="hours" required placeholder="8" /></div>
       </div>
       <div><label className="campo" htmlFor="h-nota">En qué</label><input id="h-nota" type="text" name="note" maxLength={300} placeholder="Ej.: Alicatado del baño" /></div>
       <button type="submit" className="btn-primary" disabled={ocupado}>{ocupado ? "Guardando…" : "Apuntar horas"}</button>

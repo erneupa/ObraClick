@@ -10,8 +10,10 @@ export const metadata = { title: "Obra" };
 
 export default async function ProjectDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ ver?: string | string[] }>;
 }) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.email) {
@@ -19,6 +21,8 @@ export default async function ProjectDetailPage({
   }
 
   const { id } = await params;
+  const { ver: verParam } = await searchParams;
+  const ver = typeof verParam === "string" ? verParam : undefined;
 
   const [user, project] = await Promise.all([
     prisma.user.findUnique({
@@ -67,6 +71,7 @@ export default async function ProjectDetailPage({
         project={project} 
         userId={user.id}
         equipo={user.teamMembers}
+        ver={ver}
         userPlan={user.plan || "FREE"}
         trialEndsAt={user?.trialEndsAt ? user.trialEndsAt.toISOString() : null}
       />

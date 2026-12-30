@@ -127,6 +127,7 @@ model DailyReport {
   projectId    String
   project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
   createdAt    DateTime @default(now())
+  clientVisible Boolean @default(true) // Los que escribe el equipo entran ocultos hasta que la empresa los enseña
   authorName   String?  // Quién lo escribió, si fue alguien del equipo
   clientId     String?  // Identificador puesto por el móvil: evita duplicados al reenviar
   photos       ReportPhoto[]
@@ -145,6 +146,7 @@ model Incident {
   project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
   createdAt   DateTime @default(now())
   authorName  String?
+  clientVisible Boolean @default(false) // El cliente solo la ve si la empresa lo decide
 
   @@index([projectId])
 }

@@ -30,6 +30,12 @@ export default async function DashboardPage() {
       })
     : null;
 
+  const [gastosPorRevisar, partesOcultos] = usuario
+    ? await Promise.all([
+        prisma.expense.count({ where: { status: "EN_REVISION", project: { userId: usuario.id } } }),
+        prisma.dailyReport.findMany({ where: { clientVisible: false, authorName: { not: null }, project: { userId: usuario.id, clientToken: { not: null } }, createdAt: { gt: new Date(new Date().getTime() - 7 * 86_400_000) } }, select: { projectId: true } }),
+      ])
+    : [0, []];
   const obras = usuario?.projects ?? [];
   const equipo = usuario?.teamMembers ?? [];
   const activas = obras.filter((o) => o.status !== "FINALIZADA");
@@ -67,6 +73,8 @@ export default async function DashboardPage() {
         </div>
       ) : (
         <>
+          {gastosPorRevisar > 0 && <div className="aviso-prueba"><p><b>{gastosPorRevisar === 1 ? "1 gasto por revisar" : `${gastosPorRevisar} gastos por revisar`}.</b> Comprueba el importe y dalos por buenos.</p><Link href="/dashboard/finanzas" className="btn-secondary">Revisar</Link></div>}
+          {partesOcultos.length > 0 && <div className="aviso-prueba"><p><b>{partesOcultos.length === 1 ? "1 parte nuevo de tu equipo" : `${partesOcultos.length} partes nuevos de tu equipo`}.</b> Tu cliente no los ve hasta que se los enseñes.</p><Link href={`/dashboard/proyectos/${partesOcultos[0].projectId}?ver=diario`} className="btn-secondary">Ver partes</Link></div>}
           <div className="resumen">
             <div><span>Gastado</span><strong>{euros(gastado)}</strong><span>de {euros(presupuesto)}</span></div>
             <div><span>Te queda</span><strong className={presupuesto < gastado ? "mal" : ""}>{euros(presupuesto - gastado)}</strong><span>en todas las obras</span></div>

@@ -15,7 +15,7 @@ const preguntas: [string, string][] = [
   ["¿Tengo que instalar algo?", "No. Se abre en el navegador del móvil, la tableta o el ordenador. Si quieres, puedes añadirla a la pantalla de inicio como una app más."],
   ["¿De verdad es gratis?", "Sí, mientras dure la beta. No pedimos tarjeta y no hay límite de obras ni de personas. A cambio, nos ayuda mucho que nos cuentes qué falla o qué echas en falta."],
   ["¿Y si luego es de pago?", "Te avisaremos antes y decidirás tú. No se cobra nada de forma automática y siempre podrás descargar tus datos."],
-  ["¿Qué ve mi cliente?", "Abre un enlace y ve el avance, los hitos, los partes con sus fotos y las incidencias, y puede aprobar los extras. No ve tus gastos ni necesita cuenta. Puedes anular el enlace cuando quieras."],
+  ["¿Qué ve mi cliente?", "Abre un enlace y ve el avance, los hitos, los partes con sus fotos, y puede aprobar los extras. No ve tus gastos, ni las incidencias o los partes que decidas no enseñarle. No necesita cuenta. Puedes anular el enlace cuando quieras."],
   ["¿Qué ve mi equipo?", "Cada persona ve solo las obras que le asignas. Puede apuntar partes, sus horas, tiques y avisos. No ve presupuestos, gastos ni lo que cobra nadie."],
   ["¿Funciona sin cobertura?", "Los partes sí: se escriben, se guardan en el móvil y se envían al volver a abrir CertiObra con conexión. Hace falta haber entrado antes con cobertura en ese móvil."],
   ["¿La firma del parte es una firma electrónica certificada?", "No. Es la firma que se dibuja con el dedo en la pantalla y queda guardada en el parte. Para trámites que exijan certificado digital, tendrás que usar el tuyo."],

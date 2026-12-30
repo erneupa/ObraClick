@@ -2,7 +2,7 @@ import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { esPro, totales } from "@/lib/formato";
+import { esPro, leerNumero, totales } from "@/lib/formato";
 
 // ================= HELPERS =================
 //
@@ -49,8 +49,8 @@ export function readChoice<T extends string>(
 /** Importe en euros: devuelve null si no es un número válido entre 0 y MAX_AMOUNT. */
 export function readAmount(value: FormDataEntryValue | null): number | null {
   if (typeof value !== "string") return null;
-  const n = parseFloat(value.replace(",", "."));
-  if (!Number.isFinite(n) || n < 0 || n > MAX_AMOUNT) return null;
+  const n = leerNumero(value);
+  if (n === null || n < 0 || n > MAX_AMOUNT) return null;
   return Math.round(n * 100) / 100;
 }
 

@@ -79,6 +79,7 @@ export async function POST(req: Request) {
         projectId,
         clientId,
         authorName: acceso.member?.name ?? null,
+        clientVisible: !acceso.member,
         signatureUrl: firma ?? null,
         photos: { create: fotos.map((data) => ({ data })) },
         ...(vale ? { createdAt: new Date(escrito) } : {}),

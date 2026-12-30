@@ -9,7 +9,7 @@ import ParteForm from "@/components/ParteForm";
 import Tique from "@/components/Tique";
 import { toast } from "@/components/ToastProvider";
 import { addExpense, addIncident } from "@/lib/actions";
-import { fecha } from "@/lib/formato";
+import { hoy, CASILLA_NUMERO, fecha } from "@/lib/formato";
 
 type Obra = {
   id: string; name: string;
@@ -52,8 +52,8 @@ export default function TrabajoObra({ obra, userId }: { obra: Obra; userId: stri
             <Tique />
             <div><label className="campo" htmlFor="t-c">Qué has comprado *</label><input id="t-c" name="concept" type="text" required maxLength={150} /></div>
             <div className="dos-campos">
-              <div><label className="campo" htmlFor="t-i">Total (€) *</label><input id="t-i" name="amount" type="number" required min={0.01} step={0.01} inputMode="decimal" /></div>
-              <div><label className="campo" htmlFor="t-f">Fecha</label><input id="t-f" name="date" type="date" /></div>
+              <div><label className="campo" htmlFor="t-i">Total (€) *</label><input id="t-i" name="amount" {...CASILLA_NUMERO} required /></div>
+              <div><label className="campo" htmlFor="t-f">Fecha</label><input id="t-f" name="date" type="date" defaultValue={hoy()} /></div>
             </div>
             <div><label className="campo" htmlFor="t-p">Dónde</label><input id="t-p" name="supplier" type="text" maxLength={100} /></div>
             <button type="submit" className="btn-primary" disabled={ocupado}>{ocupado ? "Enviando…" : "Enviar tique"}</button>

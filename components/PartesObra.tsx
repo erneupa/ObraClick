@@ -7,11 +7,13 @@ import Icono from "@/components/Icono";
 import ParteForm, { type ParteGuardado } from "@/components/ParteForm";
 import Ventana from "@/components/Ventana";
 import { toast } from "@/components/ToastProvider";
+import VerCliente from "@/components/VerCliente";
+import { verParte } from "@/lib/acciones-obra";
 import { deleteDailyReport } from "@/lib/actions";
 import { fecha } from "@/lib/formato";
 import { exportSingleDailyReportPDF } from "@/lib/generatePdf";
 
-type Parte = ParteGuardado & { createdAt: Date | string; authorName: string | null };
+type Parte = ParteGuardado & { clientVisible: boolean; createdAt: Date | string; authorName: string | null };
 
 export const fotosDe = (p: { imageUrl: string | null; photos: { id: string }[] }, t = "") => [
   ...(p.imageUrl ? [p.imageUrl] : []),
@@ -67,6 +69,7 @@ export default function PartesObra({ obra, partes, userId, isPro, alCaducar }: {
             <p>{r.notes}</p>
             <Fotos fotos={fotosDe(r)} titulo={r.title} />
             {r.signatureUrl && <div className="firmado"><img src={r.signatureUrl} alt="Firma del parte" />Firmado en obra</div>}
+            <div className="abajo"><VerCliente visible={r.clientVisible} titulo={r.title} cambiar={(v) => verParte(r.id, obra.id, v)} /></div>
           </article>
         ))}
       </div>

@@ -7,12 +7,12 @@ import Icono from "@/components/Icono";
 import UpgradeModal from "@/components/UpgradeModal";
 import { toast } from "@/components/ToastProvider";
 import { type DatosPresupuesto, guardarPresupuesto } from "@/lib/acciones-presupuestos";
-import { UNIDADES, euros, totales } from "@/lib/formato";
+import { CASILLA_NUMERO, UNIDADES, enCasilla, leerNumero, euros, totales } from "@/lib/formato";
 
 type Linea = { k: number; concept: string; unit: string; quantity: string; price: string };
 type Tarifa = { concept: string; unit: string; price: number };
-const num = (s: string) => { const n = Number(s.replace(",", ".")); return Number.isFinite(n) ? n : 0; };
-const enTexto = (n: number) => String(n).replace(".", ",");
+const num = (s: string) => leerNumero(s) ?? 0;
+const enTexto = enCasilla;
 
 export default function PresupuestoEditor({ inicial, tarifas }: { inicial?: DatosPresupuesto; tarifas: Tarifa[] }) {
   const router = useRouter();
@@ -72,9 +72,9 @@ export default function PresupuestoEditor({ inicial, tarifas }: { inicial?: Dato
           {lineas.map((l, n) => (
             <li key={l.k}>
               <div className="con"><label htmlFor={`c${l.k}`}>Partida {n + 1}</label><input id={`c${l.k}`} list="tarifas" required maxLength={300} value={l.concept} onChange={(e) => cambia(l.k, { concept: e.target.value })} placeholder="Ej.: Alicatado de paredes" /></div>
-              <div><label htmlFor={`n${l.k}`}>Cantidad</label><input id={`n${l.k}`} inputMode="decimal" required value={l.quantity} onChange={(e) => cambia(l.k, { quantity: e.target.value })} /></div>
+              <div><label htmlFor={`n${l.k}`}>Cantidad</label><input id={`n${l.k}`} {...CASILLA_NUMERO} required value={l.quantity} onChange={(e) => cambia(l.k, { quantity: e.target.value })} /></div>
               <div><label htmlFor={`u${l.k}`}>Unidad</label><select id={`u${l.k}`} value={l.unit} onChange={(e) => cambia(l.k, { unit: e.target.value })}>{UNIDADES.map((u) => <option key={u}>{u}</option>)}</select></div>
-              <div><label htmlFor={`e${l.k}`}>Precio (€)</label><input id={`e${l.k}`} inputMode="decimal" required value={l.price} onChange={(e) => cambia(l.k, { price: e.target.value })} placeholder="0" /></div>
+              <div><label htmlFor={`e${l.k}`}>Precio (€)</label><input id={`e${l.k}`} {...CASILLA_NUMERO} required value={l.price} onChange={(e) => cambia(l.k, { price: e.target.value })} placeholder="0" /></div>
               <div className="imp"><b>{euros(totales([{ quantity: num(l.quantity), price: num(l.price) }], 0).base)}</b>
                 {lineas.length > 1 && <button type="button" className="icono-btn mal" aria-label={`Quitar la partida ${n + 1}`} onClick={() => setLineas((x) => x.filter((y) => y.k !== l.k))}><Icono n="borrar" /></button>}
               </div>

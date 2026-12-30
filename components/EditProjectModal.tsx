@@ -1,5 +1,6 @@
 "use client";
 
+import { CASILLA_NUMERO, enCasilla } from "@/lib/formato";
 import { useState } from "react";
 import { updateProject } from "@/lib/actions";
 import UpgradeModal from "./UpgradeModal";
@@ -130,11 +131,9 @@ export default function EditProjectModal({ project }: EditProjectModalProps) {
                     Presupuesto (€)
                   </label>
                   <input id="edit-5"
-                    type="number"
+                    {...CASILLA_NUMERO}
                     name="budget"
-                    defaultValue={project.budget}
-                    min="0"
-                    step="100"
+                    defaultValue={enCasilla(project.budget)}
                   />
                 </div>
 

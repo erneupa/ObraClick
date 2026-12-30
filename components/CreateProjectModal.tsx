@@ -1,5 +1,6 @@
 "use client";
 
+import { CASILLA_NUMERO } from "@/lib/formato";
 import { useState } from "react";
 import { createProject } from "@/lib/actions";
 import UpgradeModal from "./UpgradeModal";
@@ -84,10 +85,9 @@ export default function CreateProjectModal() {
                     Presupuesto (€)
                   </label>
                   <input id="crea-3" 
-                    type="number" 
+                    {...CASILLA_NUMERO} 
                     name="budget" 
                     placeholder="Ej.: 350000"
-                    step="0.01"
                   />
                 </div>
               </div>

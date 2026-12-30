@@ -46,6 +46,20 @@ export async function guardarAcceso(memberId: string, projectIds: string[], cost
   return { ok: true as const, token };
 }
 
+export async function updateTeamMember(formData: FormData) {
+  const user = await getAuthenticatedUser();
+  const name = readText(formData.get("name"), 100);
+  const role = readText(formData.get("role"), 100);
+  if (!name || !role) return fail("INVALID", "Pon el nombre y qué hace.");
+  await prisma.teamMember.updateMany({
+    where: { id: readText(formData.get("id"), 100), userId: user.id },
+    data: { name, role, email: readText(formData.get("email"), 150), phone: readText(formData.get("phone"), 40), company: readText(formData.get("company"), 150) },
+  });
+  revalidatePath("/dashboard/equipo");
+  revalidatePath("/dashboard");
+  return { ok: true as const };
+}
+
 export async function quitarAcceso(memberId: string) {
   const user = await getAuthenticatedUser();
   await prisma.teamMember.updateMany({ where: { id: memberId, userId: user.id }, data: { accountId: null, inviteToken: null, inviteExpires: null } });

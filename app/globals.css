@@ -353,8 +353,9 @@ input[type="checkbox"] { accent-color: var(--accent-primary); }
   .ficha .cuerpo { padding: 18px 16px; }
   .ficha .acciones > * { flex: 1 1 auto; }
   .miembro { position: relative; }
-  .miembro .persona { padding-right: 48px; }
+  .miembro .persona { padding-right: 92px; }
   .miembro .borrar { position: absolute; top: 6px; right: -8px; }
+  .miembro .editar { position: absolute; top: 6px; right: 36px; }
   .obra { grid-template-columns: 92px minmax(0, 1fr); }
   .obra .datos { padding: 14px; }
   .glass-panel { padding: 18px 16px !important; }
@@ -473,3 +474,4 @@ input[type="checkbox"] { accent-color: var(--accent-primary); }
 .solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .legal main p, .legal p { margin: 0 0 12px; }
 .legal ul { margin: 0 0 12px; padding-left: 22px; display: grid; gap: 8px; }
+.ver-cliente { font-size: 15px; }

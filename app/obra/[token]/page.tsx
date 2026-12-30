@@ -42,10 +42,10 @@ export default async function ClientPortalPage({
     where: { clientToken: token },
     include: {
       milestones: { orderBy: { order: "asc" } },
-      dailyReports: { orderBy: { createdAt: "desc" }, take: 20, include: { photos: { select: { id: true }, orderBy: { createdAt: "asc" } } } },
+      dailyReports: { where: { clientVisible: true }, orderBy: { createdAt: "desc" }, take: 20, include: { photos: { select: { id: true }, orderBy: { createdAt: "asc" } } } },
       extras: { orderBy: { createdAt: "desc" } },
       user: { select: { companyName: true } },
-      incidents: { orderBy: { createdAt: "desc" } },
+      incidents: { where: { clientVisible: true }, orderBy: { createdAt: "desc" } },
     },
   });
 
@@ -76,7 +76,7 @@ export default async function ClientPortalPage({
       <main className="ancho">
         <div className="resumen dos">
           <div><span>Presupuesto</span><strong>{euros(project.budget)}</strong></div>
-          <div><span>Incidencias abiertas</span><strong>{abiertas}</strong></div>
+          {project.incidents.length > 0 ? <div><span>Incidencias abiertas</span><strong>{abiertas}</strong></div> : <div><span>Entrega prevista</span><strong>{project.endDate ? fecha(project.endDate) : "Sin fecha"}</strong></div>}
         </div>
 
         {project.extras.length > 0 && (
