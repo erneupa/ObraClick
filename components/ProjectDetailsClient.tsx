@@ -33,7 +33,7 @@ import ExtrasObra from "@/components/ExtrasObra";
 import HorasObra from "@/components/HorasObra";
 import Tique from "@/components/Tique";
 import EdificioObra from "@/components/EdificioObra";
-import { hoy, CASILLA_NUMERO, enCasilla, esPro, ESTADOS, euros, fecha } from "@/lib/formato";
+import { hoy, diaDe, CASILLA_NUMERO, enCasilla, esPro, ESTADOS, euros, fecha } from "@/lib/formato";
 
 interface ProjectDetailsClientProps {
   project: any;
@@ -805,6 +805,10 @@ export default function ProjectDetailsClient({
                     <option value="EN_REVISION">En revisión</option>
                   </select>
                 </div>
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
+                <div><label htmlFor="proj-33" className="campo">Fecha</label><input id="proj-33" type="date" name="date" defaultValue={diaDe(editingExpense.date)} /></div>
+                <div><label htmlFor="proj-34" className="campo">N.º de factura</label><input id="proj-34" type="text" name="invoiceNumber" maxLength={50} defaultValue={editingExpense.invoiceNumber || ""} /></div>
               </div>
               <div style={{ display: "flex", gap: "10px", marginTop: "10px" }}>
                 <button type="button" onClick={() => setEditingExpense(null)} className="btn-secondary" style={{ flex: 1, padding: "10px" }}>Cancelar</button>

@@ -10,13 +10,15 @@ import Icono from "@/components/Icono";
 function getServerErrorMsg(serverError?: string): string | null {
   if (!serverError) return null;
   if (serverError === "Configuration") {
-    return "Error de configuración de Google: faltan las variables GOOGLE_CLIENT_ID o GOOGLE_CLIENT_SECRET en Render.";
+    return "Ahora mismo no se puede entrar con Google. Usa tu correo y contraseña.";
   } else if (serverError === "OAuthSignin" || serverError === "OAuthCallback") {
-    return "Error de sincronización con Google: comprueba que las URLs de redirección coincidan exactamente en Google Cloud Console.";
+    return "No se ha podido entrar con Google. Prueba otra vez o usa tu correo y contraseña.";
+  } else if (serverError === "OAuthAccountNotLinked") {
+    return "Ya tienes una cuenta con ese correo. Entra con tu contraseña o recupérala.";
   } else if (serverError === "AccessDenied") {
     return "Acceso denegado: tu cuenta de Google no autorizó el acceso.";
   } else {
-    return `Error de autenticación (${serverError}). Puedes crear una cuenta o entrar con correo y contraseña.`;
+    return "No se ha podido entrar. Prueba otra vez o usa tu correo y contraseña.";
   }
 }
 

@@ -104,7 +104,8 @@ export async function sendUrgentIncidentEmail(
   projectName: string,
   incidentTitle: string,
   priority: string,
-  assignedTo?: string | null
+  assignedTo?: string | null,
+  projectId = ""
 ) {
   return sendEmail({
     to,
@@ -113,7 +114,7 @@ export async function sendUrgentIncidentEmail(
       escapeHtml(incidentTitle),
       `<p style="margin:0;">Obra: <b>${escapeHtml(projectName)}</b><br />Prioridad: <b>${escapeHtml(priority.toLowerCase())}</b><br />Responsable: <b>${escapeHtml(assignedTo || "sin asignar")}</b></p>`,
       "Ver la incidencia",
-      `${getSiteUrl()}/dashboard/proyectos`
+      `${getSiteUrl()}/dashboard/proyectos${projectId ? `/${projectId}?ver=incidencias` : ""}`
     ),
   });
 }

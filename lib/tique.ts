@@ -1,7 +1,8 @@
 /** Saca los datos de un gasto del texto leído en un tique. Lo que no ve claro lo deja vacío. */
 export type DatosTique = { importe?: number; proveedor?: string; numero?: string; fecha?: string };
 
-const IMPORTE = /(?<![\d.,])(\d{1,3}(?:[. ]\d{3})+|\d+)\s?[.,]\s?(\d{2})(?![\d.,]*\d)/g;
+// Sin «lookbehind»: los iPhone con iOS anterior a 16.4 no lo entienden y no abrirían la página
+const IMPORTE = /(?:^|[^\d.,])(\d{1,3}(?:[. ]\d{3})+|\d+)\s?[.,]\s?(\d{2})(?![\d.,]*\d)/g;
 const importes = (l: string) => [...l.matchAll(IMPORTE)].map((m) => Number(m[1].replace(/[. ]/g, "") + "." + m[2])).filter((n) => n > 0 && n < 1_000_000);
 
 export function leerTique(texto: string): DatosTique {

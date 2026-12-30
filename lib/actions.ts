@@ -89,12 +89,12 @@ export async function createProject(formData: FormData) {
       userId: user.id,
       milestones: {
         create: [
-          { title: "Planificación y Permisos de Obra", order: 1, completed: false },
-          { title: "Cimentación y Movimiento de Tierras", order: 2, completed: false },
-          { title: "Estructura de Hormigón / Acero", order: 3, completed: false },
-          { title: "Cerramientos y Albañilería", order: 4, completed: false },
-          { title: "Instalaciones (Fontanería, Electricidad, Clima)", order: 5, completed: false },
-          { title: "Acabados y Entrega Final", order: 6, completed: false },
+          { title: "Permisos y preparación", order: 1, completed: false },
+          { title: "Demoliciones", order: 2, completed: false },
+          { title: "Instalaciones (agua, luz y clima)", order: 3, completed: false },
+          { title: "Albañilería", order: 4, completed: false },
+          { title: "Acabados y pintura", order: 5, completed: false },
+          { title: "Limpieza y entrega", order: 6, completed: false },
         ],
       },
     },
@@ -358,7 +358,7 @@ export async function addIncident(formData: FormData) {
 
   if (priority === "ALTA" || priority === "URGENTE") {
     if (acceso.owner.email) {
-      sendUrgentIncidentEmail(acceso.owner.email, acceso.project.name, title, priority, assignedTo).catch(() => {});
+      sendUrgentIncidentEmail(acceso.owner.email, acceso.project.name, title, priority, assignedTo, projectId).catch(() => {});
     }
   }
 
@@ -484,6 +484,7 @@ export async function updateExpense(formData: FormData) {
   const supplier = readText(formData.get("supplier"), 100);
   const invoiceNumber = readText(formData.get("invoiceNumber"), 50);
   const status = readChoice(formData.get("status"), EXPENSE_STATUSES, "PAGADO");
+  const dia = readDate(readText(formData.get("date"), 40));
 
   if (!concept) {
     throw new Error("El concepto del gasto o partida es obligatorio");
@@ -499,7 +500,9 @@ export async function updateExpense(formData: FormData) {
       category,
       amount,
       supplier,
-      invoiceNumber,
+      // Si el formulario no trae la casilla, se queda como estaba
+      ...(formData.has("invoiceNumber") ? { invoiceNumber } : {}),
+      ...(dia && dia.getTime() < Date.now() + 86_400_000 ? { date: dia } : {}),
       status,
     },
   });
@@ -702,7 +705,7 @@ export async function registerUser(formData: FormData) {
   if (existingCif) {
     return {
       success: false as const,
-      error: `El CIF/NIF (${cif}) ya tiene una cuenta registrada en CertiObra. Para mantener el histórico y la trazabilidad de tus obras, inicia sesión con la cuenta de tu empresa o activa el Plan PRO.`,
+      error: `El CIF/NIF (${cif}) ya tiene una cuenta en CertiObra. Entra con ella o recupera la contraseña.`,
     };
   }
 

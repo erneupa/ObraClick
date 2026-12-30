@@ -3,7 +3,7 @@
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { sendDecisionEmail } from "@/lib/email";
-import { euros, totales, UNIDADES } from "@/lib/formato";
+import { euros, totales, UNIDADES, hoy } from "@/lib/formato";
 import {
   MAX_AMOUNT,
   MAX_SIGNATURE_CHARS,
@@ -84,7 +84,7 @@ export async function guardarPresupuesto(d: DatosPresupuesto) {
   }
 
   // Número correlativo por año: 2026-001, 2026-002…
-  const año = new Date().getFullYear();
+  const año = hoy().slice(0, 4);
   const ultimos = await prisma.quote.findMany({ where: { userId: user.id, number: { startsWith: `${año}-` } }, select: { number: true } });
   const n = Math.max(0, ...ultimos.map((q) => parseInt(q.number.split("-")[1], 10) || 0)) + 1;
   const q = await prisma.quote.create({ data: { ...data, number: `${año}-${String(n).padStart(3, "0")}`, userId: user.id, items: { create: items } } });

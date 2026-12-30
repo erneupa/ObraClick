@@ -4,7 +4,8 @@ export const euros = (n: number) =>
 export const fecha = (d: Date | string) => new Date(d).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Madrid" });
 
 /** Hoy en España, como lo piden las casillas de fecha (2026-12-30). */
-export const hoy = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" });
+export const diaDe = (d: Date | string) => new Date(d).toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" });
+export const hoy = () => diaDe(new Date());
 
 /**
  * Lee un número como se escribe en España: "12,50", "1.250" y "1.250,50".

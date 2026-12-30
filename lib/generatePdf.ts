@@ -35,6 +35,24 @@ export interface SingleDailyReportPDFData {
   };
 }
 
+/** La letra del PDF no tiene emojis ni alfabetos que no sean el nuestro, y uno solo estropea la línea entera: se quitan. */
+const EXTRAS = "€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ";
+const limpio = (s: string) => Array.from(String(s).normalize("NFC"), (c) => {
+  if (c <= "\u00ff" || EXTRAS.includes(c)) return c;
+  if (c === "\u202f" || c === "\u2009") return " ";
+  const base = c === "Ł" ? "L" : c === "ł" ? "l" : c.normalize("NFD")[0];
+  return base <= "\u00ff" ? base : "";
+}).join("");
+
+function documento() {
+  const d = new jsPDF({ unit: "mm", format: "a4" });
+  const texto = d.text.bind(d);
+  const partir = d.splitTextToSize.bind(d);
+  d.text = ((t: string | string[], ...r: [number, number]) => texto(Array.isArray(t) ? t.map(limpio) : limpio(t), ...r)) as typeof d.text;
+  d.splitTextToSize = ((t: string, ...r: [number]) => partir(limpio(t), ...r)) as typeof d.splitTextToSize;
+  return d;
+}
+
 type Color = [number, number, number];
 const AZUL: Color = [23, 71, 224];
 const TINTA: Color = [11, 19, 48];
@@ -178,7 +196,7 @@ function resumen(p: ProjectPDFData): [string, string][] {
 }
 
 export function exportProjectCertificationPDF(project: ProjectPDFData, isPro: boolean = false) {
-  const d = new jsPDF({ unit: "mm", format: "a4" });
+  const d = documento();
   let y = cabecera(d, "Certificación de obra", project.name, lugarDe(project), fecha(new Date()));
   y = cifras(d, y, resumen(project));
   y = seccion(d, y, "Hitos", ["Hito", "Estado", "Notas"], filasHitos(project), "Esta obra no tiene hitos.");
@@ -189,7 +207,7 @@ export function exportProjectCertificationPDF(project: ProjectPDFData, isPro: bo
 }
 
 export function exportProjectFullReportPDF(project: ProjectPDFData, isPro: boolean = false) {
-  const d = new jsPDF({ unit: "mm", format: "a4" });
+  const d = documento();
   let y = cabecera(d, "Informe de la obra", project.name, lugarDe(project), fecha(new Date()));
   y = cifras(d, y, resumen(project));
   y = seccion(d, y, "Hitos", ["Hito", "Estado", "Notas"], filasHitos(project), "Esta obra no tiene hitos.");
@@ -204,7 +222,7 @@ export function exportProjectFullReportPDF(project: ProjectPDFData, isPro: boole
 }
 
 export function exportSingleDailyReportPDF(data: SingleDailyReportPDFData, isPro: boolean = false) {
-  const d = new jsPDF({ unit: "mm", format: "a4" });
+  const d = documento();
   const r = data.report;
   const util = ancho(d) - 2 * M;
   let y = cabecera(d, "Parte diario", r.title, [data.projectName, data.projectLocation, data.clientName && `Cliente: ${data.clientName}`].filter(Boolean).join("  ·  "), fecha(r.createdAt));
@@ -258,7 +276,7 @@ export function exportQuotePDF(
   empresa: { nombre: string; cif: string | null },
   isPro: boolean
 ) {
-  const d = new jsPDF({ unit: "mm", format: "a4" });
+  const d = documento();
   const t = totales(q.items, q.taxRate);
   let y = cabecera(d, `Presupuesto ${q.number}`, q.title, [q.location, q.clientName && `Cliente: ${q.clientName}`].filter(Boolean).join("  ·  "), fecha(q.createdAt), empresa.nombre);
   letra(d, 11, TINTA, true);
