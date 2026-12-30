@@ -18,7 +18,7 @@ export default function Pagina() {
         <p>CertiObra. Para cualquier duda o petición sobre tus datos, escribe a <a href={`mailto:${CONTACTO}`}>{CONTACTO}</a>.</p>
         <h2>Qué guardamos y para qué</h2>
         <ul>
-          <li><b>Tu cuenta:</b> nombre, correo, contraseña cifrada, empresa y NIF. Para que puedas entrar y usar el programa (contrato).</li>
+          <li><b>Tu cuenta:</b> nombre, correo, contraseña cifrada, empresa y, si los pones, NIF, dirección, teléfono y logo, que salen en tus presupuestos. Para que puedas entrar y usar el programa (contrato).</li>
           <li><b>Lo que apuntas:</b> obras, presupuestos, partes, fotos, firmas, gastos, tiques, horas y contactos de tu equipo. Para darte el servicio (contrato).</li>
           <li><b>Correos de servicio:</b> bienvenida, cambio de contraseña, incidencias urgentes y respuestas de tus clientes (contrato).</li>
           <li><b>Datos técnicos:</b> la dirección IP y los registros del servidor, para evitar abusos y arreglar fallos (interés legítimo).</li>

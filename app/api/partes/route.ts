@@ -1,6 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { MAX_FOTOS } from "@/lib/imagen";
+import { puedeCorregir } from "@/lib/trabajo";
 import { MAX_PHOTO_CHARS, MAX_SIGNATURE_CHARS, accesoObra, getSessionUser, isTrialExpired, validateImageData } from "@/lib/servidor";
 
 const MAX_CUERPO = 12 * 1024 * 1024;
@@ -33,7 +34,6 @@ export async function POST(req: Request) {
   if (isTrialExpired(acceso.owner)) return error(402, "La prueba ha terminado");
 
   const id = texto(d.id, 100);
-  if (id && acceso.member) return error(403, "Solo la empresa puede cambiar un parte");
 
   const datos = {
     title: texto(d.title, 150),
@@ -53,8 +53,10 @@ export async function POST(req: Request) {
   }
 
   if (id) {
-    const actual = await prisma.dailyReport.findFirst({ where: { id, projectId }, select: { imageUrl: true, _count: { select: { photos: true } } } });
+    const actual = await prisma.dailyReport.findFirst({ where: { id, projectId }, select: { imageUrl: true, authorId: true, clientVisible: true, createdAt: true, _count: { select: { photos: true } } } });
     if (!actual) return error(404, "Ese parte ya no existe");
+    // El operario corrige solo lo suyo, durante un día y mientras el cliente no lo haya visto
+    if (acceso.member && !puedeCorregir(actual, user.id)) return error(403, actual.clientVisible && actual.authorId === user.id ? "El cliente ya ve este parte. Pide el cambio a tu empresa." : "Este parte ya solo lo puede cambiar la empresa.");
     const quitar = (Array.isArray(d.quitar) ? d.quitar : []).filter((x): x is string => typeof x === "string").slice(0, MAX_FOTOS);
     const vieja = quitar.includes("vieja");
     const quedan = actual._count.photos + (actual.imageUrl && !vieja ? 1 : 0) - quitar.filter((x) => x !== "vieja").length;
@@ -79,6 +81,7 @@ export async function POST(req: Request) {
         projectId,
         clientId,
         authorName: acceso.member?.name ?? null,
+        authorId: acceso.member ? user.id : null,
         clientVisible: !acceso.member,
         signatureUrl: firma ?? null,
         photos: { create: fotos.map((data) => ({ data })) },

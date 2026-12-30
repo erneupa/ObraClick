@@ -4,7 +4,7 @@ import PresupuestoPdf from "@/components/PresupuestoPdf";
 import ResponderPresupuesto from "@/components/ResponderPresupuesto";
 import { fecha } from "@/lib/formato";
 import { prisma } from "@/lib/prisma";
-import { isProPlan } from "@/lib/servidor";
+import { SELECT_EMPRESA, empresaDe, isProPlan } from "@/lib/servidor";
 
 export const instant = false;
 export const metadata = { title: "Presupuesto", robots: { index: false, follow: false } };
@@ -13,18 +13,19 @@ export default async function PresupuestoClientePage({ params }: { params: Promi
   const { token } = await params;
   const fila = await prisma.quote.findUnique({
     where: { token },
-    include: { items: { orderBy: { order: "asc" } }, user: { select: { name: true, companyName: true, cif: true, plan: true } }, project: { select: { clientToken: true } } },
+    include: { items: { orderBy: { order: "asc" } }, user: { select: { ...SELECT_EMPRESA, plan: true } }, project: { select: { clientToken: true } } },
   });
   if (!fila || fila.status === "BORRADOR") notFound();
   // Solo sale hacia el navegador lo que el cliente tiene que ver
   const { user, project, userId: _u, token: _t, projectId: _p, clientPhone: _c, ...q } = fila;
-  const empresa = { nombre: user.companyName || user.name || "", cif: user.cif };
+  const empresa = empresaDe(user);
   const caducado = q.status === "ENVIADO" && !!q.validUntil && q.validUntil < new Date();
 
   return (
     <div className="portal">
       <header className="portal-cab simple">
         <div className="ancho"><div>
+          {empresa.logo && <img className="logo-empresa" src={empresa.logo} alt="" />}
           <p className="portal-marca">{empresa.nombre}</p>
           <h1>{q.title}</h1>
           <p>{[`Presupuesto ${q.number}`, fecha(q.createdAt), q.clientName && `Para ${q.clientName}`, q.location].filter(Boolean).join(" · ")}</p>
@@ -32,7 +33,7 @@ export default async function PresupuestoClientePage({ params }: { params: Promi
         </div></div>
       </header>
       <main className="ancho" style={{ paddingBottom: "50px" }}>
-        <PresupuestoHoja q={q} />
+        <PresupuestoHoja q={q} empresa={empresa} />
         <div className="fila-botones" style={{ margin: "18px 0" }}>
           <PresupuestoPdf q={q} empresa={empresa} isPro={isProPlan(user.plan)} />
           {q.status === "ACEPTADO" && project?.clientToken && <a className="btn-primary" href={`/obra/${project.clientToken}`}>Ver cómo va la obra</a>}

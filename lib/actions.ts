@@ -17,6 +17,7 @@ import {
   EXPENSE_CATEGORIES,
   EXPENSE_STATUSES,
   REGISTER_ROLES,
+  CIF_VALIDO,
   readText,
   readChoice,
   readAmount,
@@ -665,15 +666,15 @@ export async function registerUser(formData: FormData) {
   const cif = readText(formData.get("cif"), 30).toUpperCase().replace(/[\s.-]/g, "");
   const companyName = readText(formData.get("companyName"), 150);
 
-  if (!name || !email || !password || !cif) {
-    return { success: false as const, error: "Nombre, email, contraseña y CIF/NIF de la empresa son obligatorios" };
+  if (!name || !email || !password) {
+    return { success: false as const, error: "Pon tu nombre, tu correo y una contraseña" };
   }
 
   if (!EMAIL_REGEX.test(email)) {
     return { success: false as const, error: "El correo electrónico no es válido" };
   }
 
-  if (!/^[A-Z0-9]{6,20}$/.test(cif)) {
+  if (cif && !CIF_VALIDO.test(cif)) {
     return { success: false as const, error: "El CIF/NIF no es válido: usa solo letras y números (6-20 caracteres)" };
   }
 
@@ -698,9 +699,7 @@ export async function registerUser(formData: FormData) {
   }
 
   // CERROJO 3: Control único por CIF/NIF para evitar multicuentas fraudulentas
-  const existingCif = await prisma.user.findFirst({
-    where: { cif },
-  });
+  const existingCif = cif ? await prisma.user.findFirst({ where: { cif }, select: { id: true } }) : null;
 
   if (existingCif) {
     return {
@@ -720,7 +719,7 @@ export async function registerUser(formData: FormData) {
         email,
         password: hashedPassword,
         role,
-        cif,
+        cif: cif || null,
         companyName: companyName || name,
         trialEndsAt,
         plan: "FREE",
@@ -865,6 +864,9 @@ export async function exportUserData() {
       subscriptionStatus: true,
       companyName: true,
       cif: true,
+      companyAddress: true,
+      companyPhone: true,
+      logo: { select: { data: true } },
       createdAt: true,
       trialEndsAt: true,
       projects: {

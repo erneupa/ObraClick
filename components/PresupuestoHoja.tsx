@@ -1,3 +1,4 @@
+import type { Empresa } from "@/lib/servidor";
 import { euros, fecha, totales } from "@/lib/formato";
 
 export type PresupuestoVista = {
@@ -7,7 +8,7 @@ export type PresupuestoVista = {
 };
 
 /** El presupuesto tal como lo ve el cliente. */
-export default function PresupuestoHoja({ q }: { q: PresupuestoVista }) {
+export default function PresupuestoHoja({ q, empresa }: { q: PresupuestoVista; empresa: Empresa }) {
   const t = totales(q.items, q.taxRate);
   return (
     <div className="glass-panel hoja-presu">
@@ -24,6 +25,9 @@ export default function PresupuestoHoja({ q }: { q: PresupuestoVista }) {
           <tr className="total"><td>Total</td><td>{euros(t.total)}</td></tr>
         </tfoot>
       </table>
+      {(empresa.cif || empresa.direccion || empresa.telefono) && (
+        <div className="notas"><h3>{empresa.nombre}</h3><p>{[empresa.cif && `CIF/NIF ${empresa.cif}`, empresa.direccion].filter(Boolean).join("\n")}</p>{empresa.telefono && <p><a className="enlace" href={`tel:${empresa.telefono.replace(/[^\d+]/g, "")}`}>{empresa.telefono}</a></p>}</div>
+      )}
       {q.notes && <div className="notas"><h3>Condiciones</h3><p>{q.notes}</p></div>}
       {q.status === "ACEPTADO" && q.decidedAt && (
         <div className="notas"><h3>Aceptado</h3><p>{q.decidedName}, el {fecha(q.decidedAt)}</p>{q.signatureUrl && <div className="firmado"><img src={q.signatureUrl} alt={`Firma de ${q.decidedName}`} style={{ height: "64px" }} /></div>}</div>

@@ -3,10 +3,9 @@ import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import CambiarClave, { type EstadoClave } from "@/components/CambiarClave";
 import { prisma } from "@/lib/prisma";
-import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
 import { demasiados } from "@/lib/limite";
-import { ROL_OPERARIO } from "@/lib/servidor";
+import DatosEmpresa from "@/components/DatosEmpresa";
 import PrivacyGdprSettings from "@/components/PrivacyGdprSettings";
 
 export const instant = false;
@@ -21,25 +20,9 @@ export default async function SettingsPage() {
 
   // Fetch latest user data from DB
   const dbUser = await prisma.user.findUnique({
-    where: { email: session.user.email }
+    where: { email: session.user.email },
+    include: { logo: true },
   });
-
-  async function updateProfile(formData: FormData) {
-    "use server";
-    const texto = (k: string, max: number) => { const v = formData.get(k); return typeof v === "string" ? v.trim().slice(0, max) : ""; };
-    const s = await getServerSession(authOptions);
-    const name = texto("name", 100);
-    if (!s?.user?.email || !name) return;
-    // El rol de operario solo se da al aceptar una invitación
-    const role = texto("role", 60);
-    const yo = await prisma.user.findUnique({ where: { email: s.user.email }, select: { role: true } });
-    if (yo?.role === ROL_OPERARIO || role === ROL_OPERARIO) return;
-    await prisma.user.update({
-      where: { email: s.user.email },
-      data: { name, role, companyName: texto("companyName", 150) },
-    });
-    revalidatePath("/dashboard", "layout");
-  }
 
   async function changePassword(_previo: EstadoClave, formData: FormData): Promise<EstadoClave> {
     "use server";
@@ -77,20 +60,7 @@ export default async function SettingsPage() {
 
       <section className="glass-panel ajustes">
         <h2 className="panel-tit">Tus datos</h2>
-        <form action={updateProfile} style={{ display: "grid", gap: "16px" }}>
-          <div className="dos-campos">
-            <div><label htmlFor="nombre">Nombre</label><input id="nombre" type="text" name="name" required maxLength={100} defaultValue={dbUser?.name || ""} /></div>
-            <div><label htmlFor="empresa">Empresa</label><input id="empresa" type="text" name="companyName" maxLength={150} defaultValue={dbUser?.companyName || ""} /></div>
-          </div>
-          <div className="dos-campos">
-            <div>
-              <label htmlFor="rol">Qué haces en la obra</label>
-              <select id="rol" name="role" defaultValue={rol}>{!rol && <option value="">Elige una opción</option>}{roles.map((r) => <option key={r}>{r}</option>)}</select>
-            </div>
-            <div><label htmlFor="cif">CIF o NIF</label><input id="cif" type="text" defaultValue={dbUser?.cif || ""} disabled /><small>No se puede cambiar.</small></div>
-          </div>
-          <div><button type="submit" className="btn-primary">Guardar cambios</button></div>
-        </form>
+        <DatosEmpresa inicial={{ name: dbUser?.name ?? "", companyName: dbUser?.companyName ?? "", role: rol, cif: dbUser?.cif ?? "", companyAddress: dbUser?.companyAddress ?? "", companyPhone: dbUser?.companyPhone ?? "", logo: dbUser?.logo?.data ?? null }} roles={roles} />
       </section>
 
       <section className="glass-panel ajustes">

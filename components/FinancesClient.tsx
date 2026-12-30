@@ -5,10 +5,11 @@ import { aprobarGasto } from "@/lib/acciones-obra";
 import { useState } from "react";
 import { addExpense } from "@/lib/actions";
 import { toast } from "./ToastProvider";
+import Buscador from "@/components/Buscador";
 import Icono from "@/components/Icono";
 import Ventana from "@/components/Ventana";
 import Tique from "@/components/Tique";
-import { hoy, CASILLA_NUMERO, euros, fecha } from "@/lib/formato";
+import { hoy, coincide, enCasilla, CASILLA_NUMERO, euros, fecha } from "@/lib/formato";
 
 interface FinancesClientProps {
   projects: any[];
@@ -21,6 +22,7 @@ export default function FinancesClient({ projects, expenses, totalBudget, totalS
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState("TODOS");
+  const [busca, setBusca] = useState("");
   const [projectFilter, setProjectFilter] = useState("TODOS");
 
 
@@ -93,7 +95,7 @@ export default function FinancesClient({ projects, expenses, totalBudget, totalS
   const filteredExpenses = expenses.filter((e) => {
     const matchCategory = categoryFilter === "TODOS" || e.category === categoryFilter;
     const matchProject = projectFilter === "TODOS" || e.projectId === projectFilter;
-    return matchCategory && matchProject;
+    return matchCategory && matchProject && coincide(busca, e.concept, e.supplier, e.invoiceNumber, e.project?.name, e.authorName, euros(e.amount), enCasilla(e.amount), nombreCategoria[e.category], e.status === "PAGADO" ? "Pagado" : e.status === "PENDIENTE" ? "Pendiente" : "En revisión");
   });
 
   const totalFiltrado = filteredExpenses.reduce((s, e) => s + e.amount, 0);
@@ -137,8 +139,9 @@ export default function FinancesClient({ projects, expenses, totalBudget, totalS
           <h2>{categoryFilter === "TODOS" ? "Todos los gastos" : nombreCategoria[categoryFilter]}</h2>
           <span>{categoryFilter !== "TODOS" && <button type="button" className="enlace" style={{ marginRight: "16px", minHeight: "44px" }} onClick={() => setCategoryFilter("TODOS")}>Ver todos</button>}<b>{euros(totalFiltrado)}</b></span>
         </div>
+        {expenses.length > 0 && <Buscador valor={busca} cambiar={setBusca} texto="Buscar por concepto, proveedor o factura" />}
         {filteredExpenses.length === 0 ? (
-          <p className="text-secondary" style={{ margin: 0 }}>{expenses.length === 0 ? "Aún no has apuntado gastos." : "No hay gastos con ese filtro."}</p>
+          <p className="text-secondary" style={{ margin: 0 }}>{expenses.length === 0 ? "Aún no has apuntado gastos." : busca ? "No hay ningún gasto que coincida." : "No hay gastos con ese filtro."}</p>
         ) : (
           <ul className="lista-lineas">
             {filteredExpenses.map((e) => (

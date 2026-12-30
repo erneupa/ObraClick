@@ -10,3 +10,7 @@ export const obrasAsignadas = cache((userId: string) =>
     orderBy: { createdAt: "desc" },
   })
 );
+
+/** Un operario puede corregir su propio parte durante un día, mientras la empresa no se lo haya enseñado al cliente. */
+export const puedeCorregir = (p: { authorId: string | null; clientVisible: boolean; createdAt: Date }, userId: string) =>
+  p.authorId === userId && !p.clientVisible && p.createdAt.getTime() > Date.now() - 86_400_000;

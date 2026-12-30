@@ -10,7 +10,7 @@ export default async function NuevoPresupuestoPage() {
   return (
     <div style={{ maxWidth: "900px", margin: "0 auto" }}>
       <div className="titulo-pag"><h1>Nuevo presupuesto</h1></div>
-      <PresupuestoEditor tarifas={await tarifasDe(user.id)} />
+      <PresupuestoEditor userId={user.id} tarifas={await tarifasDe(user.id)} />
     </div>
   );
 }

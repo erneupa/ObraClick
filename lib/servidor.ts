@@ -32,6 +32,9 @@ export const REGISTER_ROLES = [
   "Promotor Inmobiliario",
 ] as const;
 
+export const CIF_VALIDO = /^[A-Z0-9]{6,20}$/;
+export const MAX_LOGO_CHARS = 300 * 1024;
+
 export function readText(value: FormDataEntryValue | null, max: number): string {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
 }
@@ -169,6 +172,13 @@ export async function obraDesdePresupuesto(quoteId: string) {
     if (!count) throw new Error("Este presupuesto ya tiene obra");
     return obra.id;
   });
+}
+
+/** Lo que sale de la empresa en la cabecera de un presupuesto. */
+export type Empresa = { nombre: string; cif: string | null; direccion: string | null; telefono: string | null; logo: string | null };
+export const SELECT_EMPRESA = { name: true, companyName: true, cif: true, companyAddress: true, companyPhone: true, logo: { select: { data: true } } } as const;
+export function empresaDe(u: { name: string | null; companyName: string | null; cif: string | null; companyAddress: string | null; companyPhone: string | null; logo: { data: string } | null }): Empresa {
+  return { nombre: u.companyName || u.name || "", cif: u.cif, direccion: u.companyAddress, telefono: u.companyPhone, logo: u.logo?.data ?? null };
 }
 
 export async function verifyProjectOwnership(projectId: string, userId: string) {

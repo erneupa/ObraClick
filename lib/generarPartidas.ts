@@ -415,6 +415,6 @@ export function generarPartidas(descripcion: string, tarifas: Tarifa[] = []): Re
   for (const s of sinEntender) partidas.push({ concept: s[0].toUpperCase() + s.slice(1, 300), unit: "ud", quantity: 1, price: null, precio: "falta", cantidad: "calculada" });
   for (const z of zonas) if (!z.dicha && (z.tamanos?.length ?? 0) < z.veces && quedan.some((l) => l.zona === z && l.regla.medida && l.cantidad === null)) avisos.push(`No has dicho cuánto mide (${z.nombre}). He puesto ${z.m2} m²: escríbelo y vuelve a generar.`);
   const reformadas = zonas.filter((z) => z.reforma);
-  const titulo = partidas.length ? (reformadas.length ? `Reforma de ${reformadas.map((z) => (z.veces > 1 ? `${z.veces} ${z.nombre}s`.replace("habitacións", "habitaciones") : z.nombre)).filter((x, i, a) => a.indexOf(x) === i).slice(0, 3).join(", ").replace(/, ([^,]*)$/, " y $1")}` : partidas.length === 1 ? partidas[0].concept : `${partidas[0].concept} y otros trabajos`) : "";
+  const titulo = partidas.length ? (reformadas.length ? `Reforma de ${reformadas.map((z) => (z.veces > 1 ? `${z.veces} ${z.nombre}s`.replace("habitacións", "habitaciones") : z.nombre)).filter((x, i, a) => a.indexOf(x) === i).slice(0, 3).join(", ").replace(/, ([^,]*)$/, " y $1")}` : partidas.length === 1 ? partidas[0].concept : `${partidas.reduce((a, b) => ((b.quantity ?? 0) * (b.price ?? 0) > (a.quantity ?? 0) * (a.price ?? 0) ? b : a)).concept} y otros trabajos`) : "";
   return { titulo, partidas, sinEntender, avisos: [...new Set(avisos)] };
 }

@@ -71,11 +71,6 @@ export default function AuthForm({ serverError }: { serverError?: string }) {
     setError(null);
     setSuccess(null);
 
-    if (!cif.trim()) {
-      setError("Pon el CIF o NIF de tu empresa.");
-      return;
-    }
-
     if (!acceptTerms) {
       setError("Debes aceptar el Aviso Legal, los Términos de Servicio y la Política de Privacidad para continuar.");
       return;
@@ -367,11 +362,10 @@ export default function AuthForm({ serverError }: { serverError?: string }) {
 
             <div>
               <label style={{ display: "block", fontSize: "14px", fontWeight: "600", color: "var(--text-secondary)", marginBottom: "4px" }}>
-                CIF o NIF *
+                CIF o NIF (opcional)
               </label>
               <input
                 type="text"
-                required
                 value={cif}
                 onChange={(e) => setCif(e.target.value.toUpperCase())}
                 placeholder="B12345678 ó 12345678Z"

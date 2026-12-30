@@ -19,3 +19,31 @@ export async function comprimir(archivo: Blob, lado = 1280, calidad = 0.72): Pro
     URL.revokeObjectURL(url);
   }
 }
+
+/** Logo pequeño que conserva el fondo transparente. Si pesa demasiado, pasa a JPG con fondo blanco. */
+export async function comprimirLogo(archivo: Blob): Promise<string> {
+  const url = URL.createObjectURL(archivo);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    // Un SVG sin medidas propias llega con tamaño 0
+    const w = img.naturalWidth || 480;
+    const h = img.naturalHeight || 240;
+    const k = Math.min(1, 480 / Math.max(w, h));
+    const lienzo = document.createElement("canvas");
+    lienzo.width = Math.max(1, Math.round(w * k));
+    lienzo.height = Math.max(1, Math.round(h * k));
+    const ctx = lienzo.getContext("2d");
+    if (!ctx) throw new Error("sin lienzo");
+    ctx.drawImage(img, 0, 0, lienzo.width, lienzo.height);
+    const png = lienzo.toDataURL("image/png");
+    if (png.length <= 280 * 1024) return png;
+    ctx.globalCompositeOperation = "destination-over";
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, lienzo.width, lienzo.height);
+    return lienzo.toDataURL("image/jpeg", 0.85);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}

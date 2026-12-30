@@ -49,6 +49,9 @@ model User {
   plan                 String?   @default("FREE") // FREE, PRO, ENTERPRISE
   cif                  String?   @unique // CIF / NIF de empresa único para anti-abuso
   companyName          String?
+  companyAddress       String? // Dirección y teléfono que salen en los presupuestos
+  companyPhone         String?
+  logo                 Logo?
   trialEndsAt          DateTime? // Fin de los 14 días de prueba
   stripeCustomerId     String?
   stripeSubscriptionId String?
@@ -116,6 +119,13 @@ model Milestone {
   @@index([projectId])
 }
 
+// Aparte de User para no cargar la imagen en cada página
+model Logo {
+  userId String @id
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  data   String
+}
+
 model DailyReport {
   id           String   @id @default(cuid())
   title        String
@@ -129,6 +139,7 @@ model DailyReport {
   createdAt    DateTime @default(now())
   clientVisible Boolean @default(true) // Los que escribe el equipo entran ocultos hasta que la empresa los enseña
   authorName   String?  // Quién lo escribió, si fue alguien del equipo
+  authorId     String?  // Cuenta del equipo que lo escribió: puede corregirlo durante un día
   clientId     String?  // Identificador puesto por el móvil: evita duplicados al reenviar
   photos       ReportPhoto[]
 

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Icono from "@/components/Icono";
-import { ESTADOS_PRESUPUESTO, euros, fecha, totales } from "@/lib/formato";
+import PresupuestosLista from "@/components/PresupuestosLista";
+import { euros, totales } from "@/lib/formato";
 import { prisma } from "@/lib/prisma";
 import { usuarioDePagina } from "@/lib/servidor";
 
@@ -34,19 +35,7 @@ export default async function PresupuestosPage() {
             <div><span>Aceptado</span><strong>{euros(suma("ACEPTADO"))}</strong></div>
             <div><span>Te aceptan</span><strong>{contestados ? `${Math.round((lista.filter((q) => q.status === "ACEPTADO").length / contestados) * 100)} %` : "Sin datos"}</strong></div>
           </div>
-          <div className="glass-panel" style={{ padding: "20px 22px" }}>
-            <ul className="lista-lineas">
-              {lista.map((q) => {
-                const caducado = q.status === "ENVIADO" && q.validUntil && q.validUntil < new Date();
-                return (
-                  <li key={q.id} className="gasto">
-                    <span><Link href={`/dashboard/presupuestos/${q.id}`}><b>{q.title}</b></Link><br /><small>{[q.clientName, q.number, fecha(q.createdAt)].filter(Boolean).join(" · ")}</small></span>
-                    <span className="importe"><b>{euros(q.total)}</b><span className={`etq ${caducado ? "aviso" : ESTADOS_PRESUPUESTO[q.status]?.clase}`}>{caducado ? "Caducado" : ESTADOS_PRESUPUESTO[q.status]?.texto}</span></span>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
+          <PresupuestosLista lista={lista.map(({ items: _i, ...q }) => ({ ...q, caducado: q.status === "ENVIADO" && !!q.validUntil && q.validUntil < new Date() }))} />
         </>
       )}
     </div>

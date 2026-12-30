@@ -6,7 +6,7 @@ import PresupuestoHoja from "@/components/PresupuestoHoja";
 import PresupuestoPdf from "@/components/PresupuestoPdf";
 import { ESTADOS_PRESUPUESTO, fecha } from "@/lib/formato";
 import { prisma } from "@/lib/prisma";
-import { usuarioDePagina, isProPlan } from "@/lib/servidor";
+import { SELECT_EMPRESA, empresaDe, usuarioDePagina, isProPlan } from "@/lib/servidor";
 import { tarifasDe } from "@/lib/tarifas";
 
 export const instant = false;
@@ -22,7 +22,7 @@ export default async function PresupuestoPage({ params, searchParams }: { params
     return (
       <div style={{ maxWidth: "900px", margin: "0 auto" }}>
         <div className="titulo-pag"><div><h1>Editar presupuesto</h1>{q.status === "ENVIADO" && <p>Tu cliente verá los cambios en el mismo enlace.</p>}</div></div>
-        <PresupuestoEditor tarifas={await tarifasDe(user.id)} inicial={{
+        <PresupuestoEditor userId={user.id} tarifas={await tarifasDe(user.id)} inicial={{
           id: q.id, title: q.title, clientName: q.clientName ?? "", clientPhone: q.clientPhone ?? "", location: q.location ?? "", notes: q.notes ?? "", taxRate: q.taxRate,
           validUntil: q.validUntil ? q.validUntil.toISOString().slice(0, 10) : "", items: q.items.map(({ concept, unit, quantity, price }) => ({ concept, unit, quantity, price })),
         }} />
@@ -30,6 +30,7 @@ export default async function PresupuestoPage({ params, searchParams }: { params
     );
   }
 
+  const empresa = empresaDe(await prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: SELECT_EMPRESA }));
   const estado = ESTADOS_PRESUPUESTO[q.status] ?? ESTADOS_PRESUPUESTO.BORRADOR;
   return (
     <div style={{ maxWidth: "900px", margin: "0 auto" }}>
@@ -43,9 +44,10 @@ export default async function PresupuestoPage({ params, searchParams }: { params
       </div>
       <div className="fila-botones">
         <PresupuestoAcciones id={q.id} titulo={q.title} estado={q.status} projectId={q.projectId} />
-        <PresupuestoPdf q={q} empresa={{ nombre: user.companyName || user.name || "", cif: user.cif }} isPro={isProPlan(user.plan)} />
+        <PresupuestoPdf q={q} empresa={empresa} isPro={isProPlan(user.plan)} />
       </div>
-      <PresupuestoHoja q={q} />
+      {!empresa.logo && !empresa.telefono && <p className="text-secondary" style={{ margin: "0 0 14px" }}><Link className="enlace" href="/dashboard/settings">Pon tu logo y tu teléfono</Link> para que salgan en el presupuesto.</p>}
+      <PresupuestoHoja q={q} empresa={empresa} />
     </div>
   );
 }

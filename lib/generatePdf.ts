@@ -1,5 +1,6 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import type { Empresa } from "./servidor";
 import { ESTADOS, euros, fecha, totales } from "./formato";
 
 interface ProjectPDFData {
@@ -77,7 +78,7 @@ function letra(d: jsPDF, t: number, color: Color, negrita = false) {
 }
 
 /** Banda azul con el tipo de documento, la obra y el cliente. Devuelve la altura a la que sigue el contenido. */
-function cabecera(d: jsPDF, tipo: string, obra: string, lugar: string, fechaDoc: string, empresa?: string) {
+function cabecera(d: jsPDF, tipo: string, obra: string, lugar: string, fechaDoc: string, empresa?: string, logo?: string | null) {
   letra(d, 21, TINTA, true);
   const titulo = d.splitTextToSize(obra, ancho(d) - 2 * M) as string[];
   d.setFillColor(...AZUL);
@@ -91,9 +92,19 @@ function cabecera(d: jsPDF, tipo: string, obra: string, lugar: string, fechaDoc:
     d.rect(M + 4.4, 11.5, 3.4, 8.5, "F");
     d.rect(M + 8.8, 8, 3.4, 12, "F");
   }
+  let x = empresa ? M : M + 16;
+  if (logo) {
+    try {
+      const p = d.getImageProperties(logo);
+      const k = Math.min(42 / p.width, 18 / p.height);
+      d.roundedRect(M, 3.5, p.width * k + 4, 21, 1.5, 1.5, "F");
+      d.addImage(logo, p.fileType, M + 2, 14 - (p.height * k) / 2, p.width * k, p.height * k);
+      x = M + p.width * k + 8;
+    } catch { /* sin logo legible sale el nombre */ }
+  }
   letra(d, 15, [255, 255, 255], true);
   // Un presupuesto lleva el nombre de quien lo hace, no el de CertiObra
-  d.text(empresa ? (d.splitTextToSize(empresa, ancho(d) - 2 * M - 70) as string[])[0] : "CertiObra", empresa ? M : M + 16, 18);
+  d.text(empresa ? (d.splitTextToSize(empresa, ancho(d) - M - 62 - x) as string[])[0] : "CertiObra", x, 18);
   letra(d, 13, [255, 255, 255], true);
   d.text(tipo, ancho(d) - M, 14, { align: "right" });
   letra(d, 10, [255, 255, 255]);
@@ -273,14 +284,22 @@ export function exportQuotePDF(
     validUntil: Date | string | null; status: string; decidedAt: Date | string | null; decidedName: string | null; signatureUrl: string | null;
     items: { concept: string; unit: string; quantity: number; price: number }[];
   },
-  empresa: { nombre: string; cif: string | null },
+  empresa: Empresa,
   isPro: boolean
 ) {
   const d = documento();
   const t = totales(q.items, q.taxRate);
-  let y = cabecera(d, `Presupuesto ${q.number}`, q.title, [q.location, q.clientName && `Cliente: ${q.clientName}`].filter(Boolean).join("  ·  "), fecha(q.createdAt), empresa.nombre);
+  let y = cabecera(d, `Presupuesto ${q.number}`, q.title, [q.location, q.clientName && `Cliente: ${q.clientName}`].filter(Boolean).join("  ·  "), fecha(q.createdAt), empresa.nombre, empresa.logo);
   letra(d, 11, TINTA, true);
   d.text([empresa.nombre, empresa.cif && `CIF/NIF ${empresa.cif}`].filter(Boolean).join("  ·  "), M, y);
+  const contacto = [empresa.direccion, empresa.telefono && `Tel. ${empresa.telefono}`].filter(Boolean).join("  ·  ");
+  if (contacto) {
+    y += 5.5;
+    letra(d, 10.5, GRIS);
+    const l = d.splitTextToSize(contacto, ancho(d) - 2 * M) as string[];
+    d.text(l, M, y);
+    y += (l.length - 1) * 5;
+  }
   y += 12;
   y = seccion(d, y, "Partidas", ["Concepto", "Cantidad", "Precio", "Importe"],
     q.items.map((i) => [i.concept, `${i.quantity.toLocaleString("es-ES")} ${i.unit}`, euros(i.price), euros(totales([i], 0).base)]), "Sin partidas.", 3) - 4;

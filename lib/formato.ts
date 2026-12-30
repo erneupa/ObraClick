@@ -18,6 +18,13 @@ export function leerNumero(texto: string): number | null {
   return /^\d*\.?\d+$|^\d+\.$/.test(s) ? Number(s) : null;
 }
 
+/** Busca sin mirar tildes ni mayúsculas; tienen que estar todas las palabras. */
+const llano = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+export function coincide(busca: string, ...campos: (string | number | null | undefined)[]) {
+  const donde = llano(campos.filter((c) => c !== null && c !== undefined).join(" "));
+  return llano(busca).split(/\s+/).every((p) => donde.includes(p));
+}
+
 /** Al revés: para rellenar una casilla con un importe guardado. */
 export const enCasilla = (n: number) => String(n).replace(".", ",");
 
